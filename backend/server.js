@@ -31,12 +31,15 @@ app.use(compression());
 const allowedOrigins = [
   "http://localhost:8000",
   "http://localhost:3000",
+  "https://www.spacedefender.xyz",
   "https://www.spacedefender.xyz/",
-  "https://somnia-space-defender.vercel.app/",
+  "https://spacedefender.xyz",
+  "https://spacedefender.xyz/",
+
+  "https://www.rise.spacedefender.xyz",
   "https://www.rise.spacedefender.xyz/",
-  "https://www.somnia.spacedefender.xyz/",
+  "https://rise.spacedefender.xyz",
   "https://rise.spacedefender.xyz/",
-  "https://somnia.spacedefender.xyz/",
   process.env.CORS_ORIGIN,
   process.env.FRONTEND_URL,
 ].filter(Boolean);
@@ -47,6 +50,7 @@ app.use(
       // Allow requests with no origin (mobile apps, postman, etc.)
       if (!origin) return callback(null, true);
 
+      // Check exact match
       if (allowedOrigins.includes(origin)) {
         return callback(null, true);
       }
@@ -56,6 +60,16 @@ app.use(
         return callback(null, true);
       }
 
+      // Allow spacedefender.xyz with any subdomain or protocol variation
+      const isSpaceDefenderDomain =
+        origin.includes("spacedefender.xyz") || origin.includes("riselabs.xyz");
+
+      if (isSpaceDefenderDomain) {
+        console.log(`✅ Allowing CORS for origin: ${origin}`);
+        return callback(null, true);
+      }
+
+      console.warn(`❌ CORS blocked origin: ${origin}`);
       const msg =
         "The CORS policy for this site does not allow access from the specified Origin.";
       return callback(new Error(msg), false);
