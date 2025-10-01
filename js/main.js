@@ -1812,6 +1812,9 @@ class GameApp {
       const shopItems = await web3Manager.getShopItems();
       const item = shopItems[itemId];
 
+      // Show loading notification
+      this.showNotification("🔄 Processing purchase...", "info", 2000);
+
       const success = await web3Manager.buyShopItem(itemId);
       if (success) {
         // Show purchase success with item details
@@ -1825,7 +1828,21 @@ class GameApp {
       }
     } catch (error) {
       console.error("Failed to buy item:", error);
-      this.showNotification("Purchase failed: " + error.message, "error");
+
+      // Better error messages
+      let errorMessage = "Purchase failed";
+      if (error.message.includes("Insufficient SD tokens")) {
+        errorMessage =
+          "❌ " + error.message + ". Play the game to earn more SD tokens!";
+      } else if (error.message.includes("User denied")) {
+        errorMessage = "❌ Transaction cancelled by user";
+      } else if (error.message.includes("insufficient funds")) {
+        errorMessage = "❌ Insufficient ETH for gas fees";
+      } else {
+        errorMessage = "❌ Purchase failed: " + error.message;
+      }
+
+      this.showNotification(errorMessage, "error", 5000);
     }
   }
 

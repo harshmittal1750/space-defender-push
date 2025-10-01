@@ -1281,10 +1281,16 @@ class Web3Manager {
         `💰 Item price: ${this.web3.utils.fromWei(itemPrice, "ether")} SD`
       );
 
-      // Step 1: Approve SD token spending
-      console.log("📝 Approving SD token spending...");
+      // Check user's SD balance first
       const ssdContract = new this.web3.eth.Contract(
         [
+          {
+            inputs: [{ name: "account", type: "address" }],
+            name: "balanceOf",
+            outputs: [{ name: "", type: "uint256" }],
+            stateMutability: "view",
+            type: "function",
+          },
           {
             inputs: [
               { name: "spender", type: "address" },
@@ -1295,15 +1301,57 @@ class Web3Manager {
             stateMutability: "nonpayable",
             type: "function",
           },
+          {
+            inputs: [
+              { name: "owner", type: "address" },
+              { name: "spender", type: "address" },
+            ],
+            name: "allowance",
+            outputs: [{ name: "", type: "uint256" }],
+            stateMutability: "view",
+            type: "function",
+          },
         ],
         CONFIG.CONTRACTS.SSD_TOKEN
       );
 
-      const approveTx = await ssdContract.methods
-        .approve(CONFIG.CONTRACTS.GAME_SCORE, itemPrice)
-        .send({ from: this.account, gas: 1200000 });
+      // Check balance
+      const balance = await ssdContract.methods.balanceOf(this.account).call();
+      console.log(
+        `💰 Current SD balance: ${this.web3.utils.fromWei(balance, "ether")} SD`
+      );
 
-      console.log("✅ SD approval successful:", approveTx.transactionHash);
+      if (BigInt(balance) < BigInt(itemPrice)) {
+        throw new Error(
+          `Insufficient SD tokens. Need ${this.web3.utils.fromWei(
+            itemPrice,
+            "ether"
+          )} SD but only have ${this.web3.utils.fromWei(balance, "ether")} SD`
+        );
+      }
+
+      // Check current allowance
+      const currentAllowance = await ssdContract.methods
+        .allowance(this.account, CONFIG.CONTRACTS.GAME_SCORE)
+        .call();
+      console.log(
+        `🔍 Current allowance: ${this.web3.utils.fromWei(
+          currentAllowance,
+          "ether"
+        )} SD`
+      );
+
+      // Only approve if needed
+      if (BigInt(currentAllowance) < BigInt(itemPrice)) {
+        console.log("📝 Approving SD token spending...");
+        const approveTx = await ssdContract.methods
+          .approve(CONFIG.CONTRACTS.GAME_SCORE, itemPrice)
+          .send({ from: this.account, gas: 100000 });
+
+        console.log("✅ SD approval successful:", approveTx.transactionHash);
+      } else {
+        console.log("✅ Sufficient allowance already exists");
+      }
 
       // Step 2: Purchase the item
       console.log("🛒 Purchasing item...");
