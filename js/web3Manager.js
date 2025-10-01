@@ -482,7 +482,7 @@ class Web3Manager {
           .submitScore(score, level, aliensKilled, gameMode)
           .send({
             from: this.account,
-            gas: 500000, // Increased gas limit for more complex function
+            gas: 1200000, // Increased gas limit for more complex function
           });
 
         console.log("✅ Score saved to blockchain!", tx.transactionHash);
@@ -1010,7 +1010,7 @@ class Web3Manager {
 
       const approveTx = await ssdContract.methods
         .approve(CONFIG.CONTRACTS.GAME_SCORE, itemPrice)
-        .send({ from: this.account, gas: 100000 });
+        .send({ from: this.account, gas: 1000000 });
 
       console.log("✅ SSD approval successful:", approveTx.transactionHash);
 
@@ -1018,7 +1018,7 @@ class Web3Manager {
       console.log("🛒 Purchasing item...");
       const tx = await this.gameContract.methods
         .buyShopItem(itemId)
-        .send({ from: this.account, gas: 300000 });
+        .send({ from: this.account, gas: 1300000 });
 
       console.log("✅ Shop item purchased:", tx.transactionHash);
       return true;
@@ -1055,7 +1055,7 @@ class Web3Manager {
 
       const tx = await this.gameContract.methods
         .verifyTwitter(twitterHandle)
-        .send({ from: this.account, gas: 200000 });
+        .send({ from: this.account, gas: 1200000 });
 
       console.log("✅ Twitter verified:", tx.transactionHash);
 
@@ -1228,7 +1228,7 @@ class Web3Manager {
 
       const tx = await ssdContract.methods
         .transfer(CONFIG.CONTRACTS.GAME_SCORE, amountWei)
-        .send({ from: this.account, gas: 100000 });
+        .send({ from: this.account, gas: 1100000 });
 
       console.log("✅ Contract funded:", tx.transactionHash);
       return true;
@@ -1250,7 +1250,7 @@ class Web3Manager {
 
       const tx = await this.gameContract.methods
         .withdrawSSD(amountWei)
-        .send({ from: this.account, gas: 200000 });
+        .send({ from: this.account, gas: 1200000 });
 
       console.log("✅ Withdrawal successful:", tx.transactionHash);
       return true;

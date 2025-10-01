@@ -587,7 +587,11 @@ class GameApp {
       web3Manager.networkId !== CONFIG.NETWORK.chainId
     ) {
       // Connected but wrong network
-      console.warn("⚠️ Connected to wrong network");
+      console.warn(
+        "⚠️ Connected to wrong network:",
+        web3Manager.networkId,
+        CONFIG.NETWORK.chainId
+      );
       this.showWalletPanel(); // Stay on wallet panel with network warning
     } else {
       // Not connected or other issues
