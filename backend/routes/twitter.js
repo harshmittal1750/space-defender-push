@@ -44,16 +44,11 @@ router.post(
       const verificationCode =
         twitterVerificationService.generateVerificationCode(walletAddress);
 
-      const requiredTweet = `${twitterVerificationService.REQUIRED_PHRASE} ${verificationCode}
-
-${twitterVerificationService.YOUR_TWITTER_HANDLE} ${twitterVerificationService.ADDITIONAL_MENTION}
-
-Play now: ${twitterVerificationService.GAME_URL}`;
-
-      // URL encode for Twitter intent
-      const tweetUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(
-        requiredTweet
-      )}`;
+      // Get pre-formatted tweet template
+      const requiredTweet =
+        twitterVerificationService.getTweetTemplate(verificationCode);
+      const tweetUrl =
+        twitterVerificationService.getShareableTweetUrl(verificationCode);
 
       res.json({
         success: true,
@@ -62,10 +57,23 @@ Play now: ${twitterVerificationService.GAME_URL}`;
         tweetUrl,
         instructions: {
           step1: `Click "Post Tweet" to open Twitter with the message pre-filled`,
-          step2: `Post the tweet (includes mentions of ${twitterVerificationService.YOUR_TWITTER_HANDLE} and ${twitterVerificationService.ADDITIONAL_MENTION})`,
-          step3: "Copy the tweet URL and submit it below",
-          step4: "You'll receive 1 SD token upon successful verification",
+          step2: `Post the tweet on X/Twitter (must include @rise_chain)`,
+          step3: "Copy the tweet URL and submit it below for verification",
+          step4: "You'll receive 1 SD token upon successful verification! 🎉",
           expiresIn: "30 minutes",
+          note: "Make sure to include the verification code in your tweet",
+        },
+        requirements: {
+          mustInclude: [
+            "Verification code",
+            "@rise_chain mention",
+            "Space Defender reference",
+          ],
+          optional: [
+            "@chainalphaai mention (bonus)",
+            "Game URL",
+            "Hashtags: #RiseChain #SpaceDefender #Web3Gaming",
+          ],
         },
       });
     } catch (error) {
@@ -251,38 +259,77 @@ router.get("/status/:walletAddress", async (req, res) => {
  */
 router.get("/instructions", (req, res) => {
   res.json({
-    process: "Manual Proof-of-Follow",
+    process: "Twitter/X Verification for SD Rewards",
+    description: "Verify your Twitter/X account and earn 1 SD token! 🎉",
+    chain: "Rise Blockchain",
     steps: [
       {
         step: 1,
         title: "Generate Verification Code",
         description:
           "Click 'Generate Code' to get your unique verification code",
+        action: "Connect wallet and generate code",
       },
       {
         step: 2,
-        title: "Post Tweet",
-        description: `Click "Post Tweet" button to open Twitter with pre-filled message including mentions of ${twitterVerificationService.YOUR_TWITTER_HANDLE} and ${twitterVerificationService.ADDITIONAL_MENTION}`,
+        title: "Post Tweet on X/Twitter",
+        description: `Click "Post Tweet" button to open Twitter/X with pre-filled message mentioning ${twitterVerificationService.YOUR_TWITTER_HANDLE}`,
+        action: "Post the tweet with your verification code",
+        important:
+          "Must include @rise_chain mention and your verification code",
       },
       {
         step: 3,
         title: "Submit Tweet URL",
-        description: "Copy your tweet URL and submit it for verification",
+        description:
+          "Copy your tweet URL and paste it in the verification form",
+        action: "Submit tweet URL for automated verification",
       },
       {
         step: 4,
         title: "Receive Reward",
         description:
-          "Get 1 SD token credited to your wallet upon successful verification",
+          "Get 1 SD token instantly credited to your wallet upon successful verification",
+        reward: "1 SD Token on Rise Chain",
       },
     ],
     requirements: {
-      tweetContent: twitterVerificationService.REQUIRED_PHRASE,
-      mentions: `${twitterVerificationService.YOUR_TWITTER_HANDLE} and ${twitterVerificationService.ADDITIONAL_MENTION}`,
-      gameUrl: twitterVerificationService.GAME_URL,
-      reward: "1 SD Token",
-      timeLimit: "30 minutes",
+      required: [
+        {
+          item: "Verification Code",
+          description: "Your unique code generated in step 1",
+        },
+        {
+          item: "@rise_chain mention",
+          description: "Must tag Rise Chain official account",
+        },
+        {
+          item: "Space Defender reference",
+          description: twitterVerificationService.REQUIRED_PHRASE,
+        },
+      ],
+      optional: [
+        {
+          item: "@chainalphaai mention",
+          description: "Additional mention helps with verification",
+        },
+        {
+          item: "Game URL",
+          description: twitterVerificationService.GAME_URL,
+        },
+        {
+          item: "Hashtags",
+          description: twitterVerificationService.HASHTAGS,
+        },
+      ],
     },
+    rewards: {
+      amount: "1 SD Token",
+      blockchain: "Rise Testnet",
+      claimTime: "Instant upon verification",
+    },
+    expiresIn: "30 minutes",
+    note: "Each wallet can only verify once. Make sure to include all required elements!",
   });
 });
 

@@ -5,10 +5,11 @@ class TwitterVerificationService {
   constructor() {
     // Generate random codes for verification
     this.verificationCodes = new Map();
-    this.REQUIRED_PHRASE = "I just joined Somnia Space Defender #SSDGame";
-    this.YOUR_TWITTER_HANDLE = "@SomniaEco";
-    this.ADDITIONAL_MENTION = "@chainalphaai";
+    this.REQUIRED_PHRASE = "Just joined Space Defender on Rise! 🚀🎮";
+    this.YOUR_TWITTER_HANDLE = "@rise_chain";
+    this.ADDITIONAL_MENTION = "@chainalphaai"; // Optional additional mention
     this.GAME_URL = "https://www.spacedefender.xyz/";
+    this.HASHTAGS = "#RiseChain #SpaceDefender #Web3Gaming";
   }
 
   /**
@@ -25,6 +26,31 @@ class TwitterVerificationService {
     });
 
     return code;
+  }
+
+  /**
+   * Generate complete tweet template for user
+   */
+  getTweetTemplate(verificationCode) {
+    return `${this.REQUIRED_PHRASE}
+
+Earn SD tokens by defeating aliens and competing on the leaderboard! 🛸
+
+${this.YOUR_TWITTER_HANDLE} ${this.ADDITIONAL_MENTION}
+${this.HASHTAGS}
+
+Verification Code: ${verificationCode}
+Play now: ${this.GAME_URL}`;
+  }
+
+  /**
+   * Get shareable tweet URL with pre-filled content
+   */
+  getShareableTweetUrl(verificationCode) {
+    const tweetText = this.getTweetTemplate(verificationCode);
+    return `https://twitter.com/intent/tweet?text=${encodeURIComponent(
+      tweetText
+    )}`;
   }
 
   /**
@@ -170,25 +196,46 @@ class TwitterVerificationService {
   containsVerificationTweet(htmlContent, verificationCode, twitterHandle) {
     // Remove @ symbol if present
     const cleanHandle = twitterHandle.replace("@", "").toLowerCase();
+    const lowerContent = htmlContent.toLowerCase();
 
     // Check if the content contains:
-    // 1. The verification code
-    // 2. The required phrase
-    // 3. Both required mentions
-    // 4. The game URL
-    const hasCode = htmlContent.includes(verificationCode);
-    const hasPhrase = htmlContent.includes(this.REQUIRED_PHRASE);
-    const hasSomniaMention = htmlContent.includes(this.YOUR_TWITTER_HANDLE);
-    const hasChainAlphaMention = htmlContent.includes(this.ADDITIONAL_MENTION);
-    const hasGameUrl = htmlContent.includes(this.GAME_URL);
+    // 1. The verification code (case-insensitive)
+    // 2. The required phrase or key parts of it
+    // 3. Required @rise_chain mention
+    // 4. The game URL or domain
+    const hasCode = lowerContent.includes(verificationCode.toLowerCase());
+    const hasPhrase =
+      lowerContent.includes(this.REQUIRED_PHRASE.toLowerCase()) ||
+      (lowerContent.includes("space defender") &&
+        lowerContent.includes("rise"));
+    const hasRiseMention =
+      lowerContent.includes("@rise_chain") ||
+      lowerContent.includes("rise_chain");
+    const hasGameUrl =
+      lowerContent.includes("spacedefender.xyz") ||
+      lowerContent.includes(this.GAME_URL.toLowerCase());
 
-    return (
-      hasCode &&
-      hasPhrase &&
-      hasSomniaMention &&
-      hasChainAlphaMention &&
-      hasGameUrl
+    // Additional mention is optional, but gives bonus validation
+    const hasAdditionalMention = lowerContent.includes(
+      this.ADDITIONAL_MENTION.toLowerCase()
     );
+
+    // Core requirements: code + phrase + Rise mention
+    // Game URL is helpful but not strictly required
+    const meetsMinRequirements = hasCode && hasPhrase && hasRiseMention;
+    const meetsFullRequirements =
+      meetsMinRequirements && (hasGameUrl || hasAdditionalMention);
+
+    console.log(`🔍 Validation check:
+      - Code: ${hasCode}
+      - Phrase: ${hasPhrase}
+      - Rise mention: ${hasRiseMention}
+      - Game URL: ${hasGameUrl}
+      - Additional mention: ${hasAdditionalMention}
+      - Meets requirements: ${meetsFullRequirements || meetsMinRequirements}
+    `);
+
+    return meetsFullRequirements || meetsMinRequirements;
   }
 
   /**
@@ -247,23 +294,13 @@ class TwitterVerificationService {
 
           const htmlContent = response.data;
 
-          // Check if tweet content contains required elements
-          const hasCode = htmlContent.includes(verificationCode);
-          const hasPhrase = htmlContent.includes(this.REQUIRED_PHRASE);
-          const hasSomniaMention = htmlContent.includes(
-            this.YOUR_TWITTER_HANDLE
-          );
-          const hasChainAlphaMention = htmlContent.includes(
-            this.ADDITIONAL_MENTION
-          );
-          const hasGameUrl = htmlContent.includes(this.GAME_URL);
-
+          // Use the improved validation method
           if (
-            hasCode &&
-            hasPhrase &&
-            hasSomniaMention &&
-            hasChainAlphaMention &&
-            hasGameUrl
+            this.containsVerificationTweet(
+              htmlContent,
+              verificationCode,
+              tweetInfo.username
+            )
           ) {
             return {
               success: true,
