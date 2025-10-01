@@ -113,8 +113,10 @@ class GameEngine {
     this.setupEventListeners();
 
     // Load high score - use cached value from GameApp if available
+
     this.highScore =
       window.gameApp?.cachedHighScore || web3Manager.getHighScore();
+
     this.updateUI();
 
     // Initialize first level
@@ -137,12 +139,15 @@ class GameEngine {
       powerupSound: document.getElementById("powerupSound"),
     };
 
-    // Set volumes
-    Object.values(this.audioManager).forEach((audio) => {
-      if (audio) {
-        audio.volume = CONFIG.GAME.AUDIO.MASTER_VOLUME;
-      }
-    });
+    // Load saved volume settings or use defaults
+    this.volumes = {
+      music: this.loadVolumePreference("music", CONFIG.GAME.AUDIO.MUSIC_VOLUME),
+      sfx: this.loadVolumePreference("sfx", CONFIG.GAME.AUDIO.SFX_VOLUME),
+      muted: this.loadVolumePreference("muted", false),
+    };
+
+    // Apply volumes
+    this.applyVolumeSettings();
 
     // Set music volume for all tracks
     const musicTracks = [
@@ -153,13 +158,116 @@ class GameEngine {
     ];
     musicTracks.forEach((trackName) => {
       if (this.audioManager[trackName]) {
-        this.audioManager[trackName].volume = CONFIG.GAME.AUDIO.MUSIC_VOLUME;
+        this.audioManager[trackName].volume = this.volumes.muted
+          ? 0
+          : this.volumes.music;
       }
     });
 
     // Initialize dynamic music system
     this.currentMusicTrack = null;
     this.musicIntensity = 0; // 0-3, determines which track to play
+
+    // Setup volume control listeners
+    this.setupVolumeControls();
+  }
+
+  loadVolumePreference(key, defaultValue) {
+    try {
+      const saved = localStorage.getItem(`spaceDefender_volume_${key}`);
+      return saved !== null
+        ? key === "muted"
+          ? saved === "true"
+          : parseFloat(saved)
+        : defaultValue;
+    } catch (error) {
+      return defaultValue;
+    }
+  }
+
+  saveVolumePreference(key, value) {
+    try {
+      localStorage.setItem(`spaceDefender_volume_${key}`, value.toString());
+    } catch (error) {
+      console.warn("Failed to save volume preference:", error);
+    }
+  }
+
+  applyVolumeSettings() {
+    const musicTracks = [
+      "backgroundMusic",
+      "waveMusic1",
+      "waveMusic2",
+      "waveMusic3",
+    ];
+    const sfxTracks = ["shootSound", "explosionSound", "powerupSound"];
+
+    musicTracks.forEach((trackName) => {
+      if (this.audioManager[trackName]) {
+        this.audioManager[trackName].volume = this.volumes.muted
+          ? 0
+          : this.volumes.music;
+      }
+    });
+
+    sfxTracks.forEach((trackName) => {
+      if (this.audioManager[trackName]) {
+        this.audioManager[trackName].volume = this.volumes.muted
+          ? 0
+          : this.volumes.sfx;
+      }
+    });
+  }
+
+  setupVolumeControls() {
+    // Music volume slider
+    const musicSlider = document.getElementById("musicVolumeSlider");
+    const musicValue = document.getElementById("musicVolumeValue");
+    if (musicSlider && musicValue) {
+      musicSlider.value = this.volumes.music * 100;
+      musicValue.textContent = Math.round(this.volumes.music * 100);
+
+      musicSlider.addEventListener("input", (e) => {
+        const volume = e.target.value / 100;
+        this.volumes.music = volume;
+        musicValue.textContent = Math.round(volume * 100);
+        this.applyVolumeSettings();
+        this.saveVolumePreference("music", volume);
+      });
+    }
+
+    // SFX volume slider
+    const sfxSlider = document.getElementById("sfxVolumeSlider");
+    const sfxValue = document.getElementById("sfxVolumeValue");
+    if (sfxSlider && sfxValue) {
+      sfxSlider.value = this.volumes.sfx * 100;
+      sfxValue.textContent = Math.round(this.volumes.sfx * 100);
+
+      sfxSlider.addEventListener("input", (e) => {
+        const volume = e.target.value / 100;
+        this.volumes.sfx = volume;
+        sfxValue.textContent = Math.round(volume * 100);
+        this.applyVolumeSettings();
+        this.saveVolumePreference("sfx", volume);
+      });
+    }
+
+    // Mute all button
+    const muteButton = document.getElementById("muteAll");
+    if (muteButton) {
+      muteButton.textContent = this.volumes.muted
+        ? "🔊 Unmute All"
+        : "🔇 Mute All";
+
+      muteButton.addEventListener("click", () => {
+        this.volumes.muted = !this.volumes.muted;
+        muteButton.textContent = this.volumes.muted
+          ? "🔊 Unmute All"
+          : "🔇 Mute All";
+        this.applyVolumeSettings();
+        this.saveVolumePreference("muted", this.volumes.muted);
+      });
+    }
   }
 
   setupEventListeners() {

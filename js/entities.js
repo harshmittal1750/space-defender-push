@@ -877,6 +877,59 @@ class Bullet extends Entity {
   }
 }
 
+// Alien Images Loader
+class AlienImageLoader {
+  constructor() {
+    this.images = {};
+    this.loaded = false;
+    this.loadImages();
+  }
+
+  loadImages() {
+    const imageMap = {
+      BASIC: "assets/aliens/alien.png",
+      FAST: "assets/aliens/alien1.png",
+      TANK: "assets/aliens/alien3.png",
+      BOSS: "assets/aliens/alien_boss.png",
+      SWARM: "assets/aliens/alien1.png",
+      STEALTH: "assets/aliens/alien2.jpeg",
+      BERSERKER: "assets/aliens/alien5.jpeg",
+      SHIELDED: "assets/aliens/alien3.png",
+      SPLITTER: "assets/aliens/alien.png",
+      BOMBER: "assets/aliens/alien1.png",
+      HEALER: "assets/aliens/alien3.png",
+      MEGA_BOSS: "assets/aliens/super_alien_boss.png",
+    };
+
+    let loadedCount = 0;
+    const totalImages = Object.keys(imageMap).length;
+
+    Object.entries(imageMap).forEach(([type, src]) => {
+      const img = new Image();
+      img.onload = () => {
+        loadedCount++;
+        if (loadedCount === totalImages) {
+          this.loaded = true;
+          console.log("✅ All alien images loaded!");
+        }
+      };
+      img.onerror = () => {
+        console.warn(`⚠️ Failed to load alien image: ${src}`);
+        loadedCount++;
+      };
+      img.src = src;
+      this.images[type] = img;
+    });
+  }
+
+  getImage(type) {
+    return this.images[type] || this.images.BASIC;
+  }
+}
+
+// Global alien image loader
+const alienImageLoader = new AlienImageLoader();
+
 // Alien Classes
 class Alien extends Entity {
   constructor(x, y, type = "BASIC") {
@@ -891,6 +944,9 @@ class Alien extends Entity {
     this.color = alienType.color;
     this.pattern = alienType.pattern;
 
+    // Get alien image
+    this.image = alienImageLoader.getImage(type);
+
     // Movement pattern variables
     this.angle = 0;
     this.amplitude = 50;
@@ -900,6 +956,7 @@ class Alien extends Entity {
     // Visual effects
     this.pulsePhase = Math.random() * Math.PI * 2;
     this.scale = 1;
+    this.rotation = 0; // Rotation for visual effect
 
     this.initializeMovement();
   }
@@ -964,23 +1021,57 @@ class Alien extends Entity {
     const centerX = this.x + this.width / 2;
     const centerY = this.y + this.height / 2;
 
-    // Scale for pulse effect
+    // Apply transformations
     ctx.translate(centerX, centerY);
     ctx.scale(this.scale, this.scale);
+    ctx.rotate(this.rotation);
     ctx.translate(-centerX, -centerY);
 
-    // Render alien based on type
-    this.renderAlienShape(ctx, centerX, centerY);
-
-    // Health bar for tougher aliens
-    if (this.maxHealth > 1) {
-      this.renderHealthBar(ctx);
+    // Render alien image or fallback to shape
+    if (this.image && this.image.complete) {
+      this.renderAlienImage(ctx);
+    } else {
+      this.renderAlienShape(ctx, centerX, centerY);
     }
 
     ctx.restore();
+
+    // Health bar for tougher aliens (outside transformation)
+    if (this.maxHealth > 1) {
+      this.renderHealthBar(ctx);
+    }
+  }
+
+  renderAlienImage(ctx) {
+    try {
+      // Add glow effect for certain types
+      if (this.type === "BOSS" || this.type === "MEGA_BOSS") {
+        ctx.shadowColor = this.color;
+        ctx.shadowBlur = 15;
+      }
+
+      // Draw the image
+      ctx.drawImage(this.image, this.x, this.y, this.width, this.height);
+
+      ctx.shadowBlur = 0;
+
+      // Add damage flash effect
+      if (this.health < this.maxHealth) {
+        ctx.globalAlpha = 0.3;
+        ctx.fillStyle = "#ff0000";
+        ctx.fillRect(this.x, this.y, this.width, this.height);
+        ctx.globalAlpha = 1;
+      }
+    } catch (error) {
+      // Fallback to shape if image fails
+      const centerX = this.x + this.width / 2;
+      const centerY = this.y + this.height / 2;
+      this.renderAlienShape(ctx, centerX, centerY);
+    }
   }
 
   renderAlienShape(ctx, centerX, centerY) {
+    // Fallback rendering with shapes
     ctx.fillStyle = this.color;
     ctx.strokeStyle = "#ffffff";
     ctx.lineWidth = 1;
