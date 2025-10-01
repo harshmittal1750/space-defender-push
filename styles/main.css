@@ -319,6 +319,104 @@ body::before {
   }
 }
 
+/* Game Mode Selector */
+.game-mode-selector {
+  margin: 20px 0;
+}
+
+.mode-options {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 15px;
+  margin-top: 10px;
+}
+
+.mode-btn {
+  background: linear-gradient(145deg, #222244, #111122);
+  border: 2px solid #4444aa;
+  padding: 15px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  text-align: center;
+}
+
+.mode-btn:hover {
+  transform: translateY(-3px);
+  border-color: #6666ff;
+  box-shadow: 0 6px 20px rgba(68, 68, 170, 0.4);
+}
+
+.mode-btn.selected {
+  background: linear-gradient(145deg, #3344aa, #2233aa);
+  border-color: #66ffcc;
+  box-shadow: 0 6px 25px rgba(102, 255, 204, 0.5);
+}
+
+.mode-icon {
+  font-size: 2rem;
+  margin-bottom: 8px;
+}
+
+.mode-name {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 5px;
+}
+
+.mode-desc {
+  font-size: 0.85rem;
+  color: #aabbcc;
+}
+
+/* Infinite Mode Info */
+.infinite-mode-info {
+  background: linear-gradient(
+    145deg,
+    rgba(68, 68, 170, 0.3),
+    rgba(34, 34, 68, 0.5)
+  );
+  border: 2px solid #4444aa;
+  border-radius: 12px;
+  padding: 20px;
+  margin: 20px 0;
+}
+
+.infinite-features {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-bottom: 15px;
+}
+
+.feature {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 8px;
+  border: 1px solid rgba(102, 102, 255, 0.3);
+}
+
+.feature-icon {
+  font-size: 1.3rem;
+}
+
+.feature-text {
+  font-size: 0.9rem;
+  color: #ddeeff;
+}
+
+.infinite-desc {
+  text-align: center;
+  color: #99bbdd;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  margin: 0;
+}
+
 /* HUD */
 .hud {
   position: absolute;

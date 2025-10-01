@@ -228,7 +228,32 @@
       <div id="gameMenu" class="panel hidden">
         <div class="panel-content">
           <h2>🛸 Space Defender</h2>
-          <div class="level-selector">
+          <!-- Game Mode Selector -->
+          <div class="game-mode-selector">
+            <h3>🎮 Game Mode</h3>
+            <div class="mode-options">
+              <button
+                id="classicModeBtn"
+                class="mode-btn selected"
+                data-mode="classic"
+              >
+                <div class="mode-icon">🎯</div>
+                <div class="mode-name">Classic Levels</div>
+                <div class="mode-desc">Choose difficulty & complete</div>
+              </button>
+              <button
+                id="infiniteModeBtn"
+                class="mode-btn"
+                data-mode="infinite"
+              >
+                <div class="mode-icon">🌊</div>
+                <div class="mode-name">Infinite Waves</div>
+                <div class="mode-desc">Endless alien formations!</div>
+              </button>
+            </div>
+          </div>
+
+          <div class="level-selector" id="levelSelector">
             <h3>Select Difficulty Level</h3>
             <div class="level-grid">
               <button class="level-btn" data-level="1">1 - Rookie</button>
@@ -243,8 +268,35 @@
               <button class="level-btn" data-level="10">10 - INSANE</button>
             </div>
           </div>
+
+          <!-- Infinite Wave Mode Info -->
+          <div class="infinite-mode-info hidden" id="infiniteModeInfo">
+            <div class="infinite-features">
+              <div class="feature">
+                <span class="feature-icon">🌊</span>
+                <span class="feature-text">15+ Unique Formations</span>
+              </div>
+              <div class="feature">
+                <span class="feature-icon">⚡</span>
+                <span class="feature-text">Escalating Intensity</span>
+              </div>
+              <div class="feature">
+                <span class="feature-icon">👾</span>
+                <span class="feature-text">Mixed Alien Types</span>
+              </div>
+              <div class="feature">
+                <span class="feature-icon">♾️</span>
+                <span class="feature-text">Never-Ending Action</span>
+              </div>
+            </div>
+            <p class="infinite-desc">
+              Survive endless waves of aliens in crazy formations! The intensity
+              increases as you progress. How long can you last?
+            </p>
+          </div>
+
           <button id="startGame" class="btn btn-primary">
-            🚀 Start Mission
+            <span id="startGameText">🚀 Start Mission</span>
           </button>
           <div class="menu-buttons">
             <button id="leaderboard" class="btn btn-secondary">
@@ -838,6 +890,7 @@
     <script src="js/web3Manager.js"></script>
     <script src="js/gameEngine.js"></script>
     <script src="js/entities.js"></script>
+    <script src="js/infiniteWaveManager.js"></script>
     <script src="js/levels.js"></script>
     <script src="js/main.js"></script>
   </body>

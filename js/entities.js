@@ -774,106 +774,387 @@ class Bullet extends Entity {
   }
 
   renderStandardBullet(ctx, centerX, centerY) {
-    // Standard bullet with glow
+    // Enhanced standard bullet with trail
+    const time = Date.now() * 0.001;
+
+    // Trail effect
+    ctx.globalAlpha = 0.4;
+    ctx.fillStyle = this.trailColor;
+    for (let i = 0; i < 3; i++) {
+      const offset = (i + 1) * 3;
+      ctx.fillRect(this.x, this.y + offset, this.width, this.height);
+    }
+
+    // Core bullet with glow
+    ctx.globalAlpha = 1;
     ctx.shadowColor = this.color;
-    ctx.shadowBlur = 8;
+    ctx.shadowBlur = 10;
+
+    // Bright core
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(this.x + 1, this.y + 1, this.width - 2, this.height - 2);
+
+    // Outer glow
     ctx.fillStyle = this.color;
     ctx.fillRect(this.x, this.y, this.width, this.height);
   }
 
   renderLightningBullet(ctx, centerX, centerY) {
-    // Electric crackling effect
-    ctx.shadowColor = this.color;
-    ctx.shadowBlur = 12;
-    ctx.fillStyle = this.color;
+    const time = Date.now() * 0.001;
+    const flicker = Math.random() * 0.3 + 0.7;
 
-    // Main bolt
-    ctx.fillRect(this.x, this.y, this.width, this.height);
+    // Intense glow
+    ctx.shadowColor = "#00ffff";
+    ctx.shadowBlur = 20 * flicker;
+    ctx.globalAlpha = flicker;
 
-    // Electric arcs
-    ctx.strokeStyle = this.color;
-    ctx.lineWidth = 2;
-    for (let i = 0; i < 3; i++) {
+    // Main lightning bolt - jagged shape
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(centerX, this.y);
+
+    // Create zigzag pattern
+    const segments = 5;
+    for (let i = 0; i <= segments; i++) {
+      const y = this.y + (this.height * i) / segments;
+      const offset =
+        (Math.sin(time * 10 + i) * 3 + Math.random() * 2) * flicker;
+      ctx.lineTo(centerX + offset, y);
+    }
+    ctx.stroke();
+
+    // Electric arcs radiating outward
+    ctx.globalAlpha = 0.6 * flicker;
+    ctx.strokeStyle = "#00ffff";
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < 4; i++) {
       ctx.beginPath();
       ctx.moveTo(centerX, centerY);
-      const angle = (Math.PI * 2 * i) / 3 + Date.now() * 0.01;
-      const arcX = centerX + Math.cos(angle) * 8;
-      const arcY = centerY + Math.sin(angle) * 8;
+      const angle = (Math.PI * 2 * i) / 4 + time * 5 + Math.random() * 0.5;
+      const radius = 8 + Math.random() * 4;
+      const arcX = centerX + Math.cos(angle) * radius;
+      const arcY = centerY + Math.sin(angle) * radius;
       ctx.lineTo(arcX, arcY);
       ctx.stroke();
     }
+
+    // Bright core
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, 2, 0, Math.PI * 2);
+    ctx.fill();
   }
 
   renderFireBullet(ctx, centerX, centerY) {
-    // Fire effect with flickering
-    const flicker = Math.sin(Date.now() * 0.02) * 0.3 + 0.7;
+    const time = Date.now() * 0.001;
+    const flicker1 = Math.sin(time * 15) * 0.2 + 0.8;
+    const flicker2 = Math.sin(time * 20 + 1) * 0.2 + 0.8;
+
+    // Heat distortion trail
+    ctx.globalAlpha = 0.3;
+    ctx.fillStyle = "#ff8844";
+    for (let i = 0; i < 4; i++) {
+      const offset = (i + 1) * 2.5;
+      const size = 1 - i * 0.15;
+      ctx.fillRect(
+        this.x - i,
+        this.y + offset,
+        this.width + i * 2,
+        this.height * size
+      );
+    }
+
+    // Outer flame layers
+    ctx.globalAlpha = 0.8 * flicker1;
     ctx.shadowColor = "#ff4444";
-    ctx.shadowBlur = 15;
-    ctx.globalAlpha = flicker;
+    ctx.shadowBlur = 20;
 
-    // Core
+    // Red/orange flame shape
+    ctx.fillStyle = "#ff4422";
+    ctx.beginPath();
+    ctx.ellipse(
+      centerX,
+      centerY,
+      this.width * 0.7,
+      this.height * 0.9,
+      0,
+      0,
+      Math.PI * 2
+    );
+    ctx.fill();
+
+    // Middle flame layer
+    ctx.globalAlpha = 0.9 * flicker2;
+    ctx.fillStyle = "#ff8844";
+    ctx.beginPath();
+    ctx.ellipse(
+      centerX,
+      centerY,
+      this.width * 0.5,
+      this.height * 0.7,
+      0,
+      0,
+      Math.PI * 2
+    );
+    ctx.fill();
+
+    // Hot core
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "#ffff88";
+    ctx.beginPath();
+    ctx.ellipse(
+      centerX,
+      centerY,
+      this.width * 0.3,
+      this.height * 0.5,
+      0,
+      0,
+      Math.PI * 2
+    );
+    ctx.fill();
+
+    // White-hot center
     ctx.fillStyle = "#ffffff";
-    ctx.fillRect(this.x + 2, this.y + 2, this.width - 4, this.height - 4);
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, 2 * flicker1, 0, Math.PI * 2);
+    ctx.fill();
 
-    // Outer flame
-    ctx.fillStyle = this.color;
-    ctx.fillRect(this.x, this.y, this.width, this.height);
+    // Ember particles
+    ctx.globalAlpha = 0.6;
+    ctx.fillStyle = "#ffaa44";
+    for (let i = 0; i < 3; i++) {
+      const offsetY = (time * 20 + i * 2) % 15;
+      const offsetX = Math.sin(time * 5 + i) * 3;
+      ctx.beginPath();
+      ctx.arc(
+        centerX + offsetX,
+        this.y + this.height + offsetY,
+        1,
+        0,
+        Math.PI * 2
+      );
+      ctx.fill();
+    }
   }
 
   renderWaveBullet(ctx, centerX, centerY) {
-    // Oscillating energy bullet
-    ctx.shadowColor = this.color;
-    ctx.shadowBlur = 10;
+    const time = Date.now() * 0.001;
 
     // Pulsing size
-    const pulse = Math.sin(Date.now() * 0.01) * 0.2 + 1;
-    const size = Math.max(this.width, this.height) * pulse;
+    const pulse = Math.sin(time * 8) * 0.3 + 1;
+    const radius = Math.max(this.width, this.height) * 0.6;
 
-    ctx.fillStyle = this.color;
+    // Energy wave rings
+    ctx.globalAlpha = 0.3;
+    ctx.strokeStyle = this.color;
+    for (let i = 0; i < 3; i++) {
+      const ringPhase = (time * 5 + i * 0.5) % 2;
+      const ringRadius = radius * (1 + ringPhase);
+      ctx.lineWidth = 2 - ringPhase;
+      ctx.globalAlpha = 0.5 * (1 - ringPhase * 0.5);
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, ringRadius, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Oscillating energy trail
+    ctx.globalAlpha = 0.4;
+    ctx.strokeStyle = this.trailColor;
+    ctx.lineWidth = this.width;
     ctx.beginPath();
-    ctx.arc(centerX, centerY, size / 2, 0, Math.PI * 2);
+    ctx.moveTo(centerX, this.y);
+    for (let i = 0; i < 5; i++) {
+      const y = this.y + (this.height * i) / 5 + 10;
+      const offset = Math.sin(time * 4 + i * 0.5) * 4;
+      ctx.lineTo(centerX + offset, y);
+    }
+    ctx.stroke();
+
+    // Main core
+    ctx.globalAlpha = 0.8;
+    ctx.shadowColor = this.color;
+    ctx.shadowBlur = 15 * pulse;
+    ctx.fillStyle = this.trailColor;
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, radius * pulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Bright center
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, radius * 0.4 * pulse, 0, Math.PI * 2);
     ctx.fill();
   }
 
   renderPlasmaBullet(ctx, centerX, centerY) {
-    // Plasma energy ball
-    const pulse = Math.sin(this.pulsePhase) * 0.3 + 1;
+    const time = Date.now() * 0.001;
+    const pulse = Math.sin(this.pulsePhase + time * 8) * 0.4 + 1;
+    const rotation = time * 3;
+
+    // Plasma trail
+    ctx.globalAlpha = 0.3;
+    ctx.fillStyle = this.trailColor;
+    for (let i = 0; i < 5; i++) {
+      const alpha = 1 - i * 0.2;
+      ctx.globalAlpha = 0.3 * alpha;
+      ctx.beginPath();
+      ctx.arc(
+        centerX,
+        this.y + this.height + i * 3,
+        this.width * 0.6 * alpha,
+        0,
+        Math.PI * 2
+      );
+      ctx.fill();
+    }
+
+    // Intense glow
     ctx.shadowColor = this.color;
-    ctx.shadowBlur = 20 * pulse;
+    ctx.shadowBlur = 25 * pulse;
 
-    // Core
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath();
-    ctx.arc(centerX, centerY, (this.width / 4) * pulse, 0, Math.PI * 2);
-    ctx.fill();
+    // Outer plasma shell with rotating energy
+    ctx.globalAlpha = 0.6;
+    const outerRadius = this.width * 0.8;
+    for (let i = 0; i < 4; i++) {
+      const angle = (Math.PI * 2 * i) / 4 + rotation;
+      const x = centerX + Math.cos(angle) * outerRadius * 0.3;
+      const y = centerY + Math.sin(angle) * outerRadius * 0.3;
+      ctx.fillStyle = this.color;
+      ctx.beginPath();
+      ctx.arc(x, y, outerRadius * 0.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
-    // Plasma shell
-    ctx.globalAlpha = 0.7;
+    // Middle plasma layer
+    ctx.globalAlpha = 0.8;
     ctx.fillStyle = this.color;
     ctx.beginPath();
-    ctx.arc(centerX, centerY, (this.width / 2) * pulse, 0, Math.PI * 2);
+    ctx.arc(centerX, centerY, outerRadius * 0.7 * pulse, 0, Math.PI * 2);
     ctx.fill();
+
+    // Inner bright layer
+    ctx.globalAlpha = 0.9;
+    ctx.fillStyle = "#ff88ff";
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, outerRadius * 0.5 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    // White core
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, outerRadius * 0.25 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Energy crackles
+    ctx.globalAlpha = 0.7;
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 3; i++) {
+      const angle = (Math.PI * 2 * i) / 3 + rotation * 2;
+      ctx.beginPath();
+      ctx.moveTo(centerX, centerY);
+      ctx.lineTo(
+        centerX + Math.cos(angle) * outerRadius,
+        centerY + Math.sin(angle) * outerRadius
+      );
+      ctx.stroke();
+    }
   }
 
   renderIceBullet(ctx, centerX, centerY) {
-    // Ice crystal effect
-    ctx.shadowColor = this.color;
-    ctx.shadowBlur = 8;
-    ctx.fillStyle = this.color;
+    const time = Date.now() * 0.001;
+    const shimmer = Math.sin(time * 10) * 0.3 + 0.7;
 
-    // Crystal shape
+    // Frost trail
+    ctx.globalAlpha = 0.4;
+    ctx.fillStyle = "#bbffff";
+    for (let i = 0; i < 4; i++) {
+      const offset = (i + 1) * 2;
+      const alpha = 1 - i * 0.2;
+      ctx.globalAlpha = 0.3 * alpha;
+      ctx.fillRect(
+        this.x - i,
+        this.y + offset,
+        this.width + i * 2,
+        this.height
+      );
+    }
+
+    // Ice glow
+    ctx.shadowColor = "#88ffff";
+    ctx.shadowBlur = 12;
+
+    // Main crystal structure - hexagonal
+    ctx.globalAlpha = 0.8;
+    ctx.fillStyle = "#ccffff";
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(centerX, centerY - this.height / 2);
-    ctx.lineTo(centerX + this.width / 2, centerY);
-    ctx.lineTo(centerX, centerY + this.height / 2);
-    ctx.lineTo(centerX - this.width / 2, centerY);
+    for (let i = 0; i < 6; i++) {
+      const angle = (Math.PI * 2 * i) / 6;
+      const x = centerX + Math.cos(angle) * this.width * 0.5;
+      const y = centerY + Math.sin(angle) * this.height * 0.5;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner crystal
+    ctx.globalAlpha = 0.9;
+    ctx.fillStyle = "#eeffff";
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const angle = (Math.PI * 2 * i) / 6;
+      const x = centerX + Math.cos(angle) * this.width * 0.3;
+      const y = centerY + Math.sin(angle) * this.height * 0.3;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
     ctx.closePath();
     ctx.fill();
 
-    // Ice sparkles
+    // Ice sparkles - rotating
+    ctx.globalAlpha = shimmer;
     ctx.fillStyle = "#ffffff";
-    ctx.globalAlpha = 0.8;
-    ctx.fillRect(centerX - 1, centerY - 1, 2, 2);
+    for (let i = 0; i < 4; i++) {
+      const angle = (Math.PI * 2 * i) / 4 + time * 2;
+      const distance = this.width * 0.4;
+      const x = centerX + Math.cos(angle) * distance;
+      const y = centerY + Math.sin(angle) * distance;
+      ctx.beginPath();
+      ctx.arc(x, y, 1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Bright center
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, 2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Frost particles
+    ctx.globalAlpha = 0.5;
+    ctx.fillStyle = "#ccffff";
+    for (let i = 0; i < 3; i++) {
+      const offsetY = (time * 15 + i * 3) % 12;
+      const offsetX = Math.sin(time * 4 + i) * 2;
+      ctx.beginPath();
+      ctx.arc(
+        centerX + offsetX,
+        this.y + this.height + offsetY,
+        0.5,
+        0,
+        Math.PI * 2
+      );
+      ctx.fill();
+    }
   }
 }
 
@@ -987,8 +1268,14 @@ class Alien extends Entity {
 
     super.update(deltaTime);
 
-    // Deactivate if off screen
-    if (this.isOffScreen(CONFIG.GAME.CANVAS_WIDTH, CONFIG.GAME.CANVAS_HEIGHT)) {
+    // Deactivate only if alien goes BELOW screen or far off the sides
+    // Don't deactivate if above screen (they spawn above and move down)
+    const margin = 50;
+    if (
+      this.y > CONFIG.GAME.CANVAS_HEIGHT + margin ||
+      this.x < -margin ||
+      this.x > CONFIG.GAME.CANVAS_WIDTH + margin
+    ) {
       this.active = false;
     }
   }

@@ -3,6 +3,7 @@ class GameApp {
   constructor() {
     this.currentState = GAME_STATES.LOADING;
     this.selectedLevel = 1;
+    this.selectedMode = "classic"; // classic or infinite
     this.isInitialized = false;
     this.loadingProgress = 0;
     this.audioLoaded = false;
@@ -256,6 +257,17 @@ class GameApp {
         dropdown.classList.add("hidden");
       }
     });
+
+    // Game mode selection
+    document.getElementById("classicModeBtn")?.addEventListener("click", () => {
+      this.selectMode("classic");
+    });
+
+    document
+      .getElementById("infiniteModeBtn")
+      ?.addEventListener("click", () => {
+        this.selectMode("infinite");
+      });
 
     // Level selection
     document.querySelectorAll(".level-btn").forEach((btn) => {
@@ -990,6 +1002,30 @@ class GameApp {
     console.log(`🎯 Level ${levelNumber} selected: ${levelInfo.name}`);
   }
 
+  selectMode(mode) {
+    this.selectedMode = mode;
+
+    // Update mode button UI
+    document.querySelectorAll(".mode-btn").forEach((btn) => {
+      btn.classList.remove("selected");
+    });
+
+    if (mode === "classic") {
+      document.getElementById("classicModeBtn")?.classList.add("selected");
+      document.getElementById("levelSelector")?.classList.remove("hidden");
+      document.getElementById("infiniteModeInfo")?.classList.add("hidden");
+      document.getElementById("startGameText").textContent = "🚀 Start Mission";
+    } else if (mode === "infinite") {
+      document.getElementById("infiniteModeBtn")?.classList.add("selected");
+      document.getElementById("levelSelector")?.classList.add("hidden");
+      document.getElementById("infiniteModeInfo")?.classList.remove("hidden");
+      document.getElementById("startGameText").textContent =
+        "🌊 Start Infinite Waves";
+    }
+
+    console.log(`🎮 Game mode selected: ${mode}`);
+  }
+
   updateLevelSelection() {
     const levels = levelManager.getAllLevels();
 
@@ -1047,8 +1083,15 @@ class GameApp {
     this.updateSessionSSD(0);
 
     this.showGameUI();
-    gameEngine.startGame(this.selectedLevel);
-    console.log(`🚀 Starting game at level ${this.selectedLevel}`);
+
+    // Start game in selected mode
+    const isInfiniteMode = this.selectedMode === "infinite";
+    gameEngine.startGame(this.selectedLevel, isInfiniteMode);
+    console.log(
+      isInfiniteMode
+        ? `🌊 Starting Infinite Wave Mode!`
+        : `🚀 Starting game at level ${this.selectedLevel}`
+    );
   }
 
   restartGame() {

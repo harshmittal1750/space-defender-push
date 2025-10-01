@@ -93,6 +93,10 @@ class GameEngine {
     this.comboTimer = 0;
     this.comboMultiplier = 1;
 
+    // 🌊 Infinite Wave Mode
+    this.infiniteWaveManager = null; // Initialized after game setup
+    this.isInfiniteMode = false;
+
     this.init();
   }
 
@@ -125,7 +129,31 @@ class GameEngine {
     // 🌌 Initialize space theme for level 1
     this.levelTheme = this.getLevelTheme(1);
 
+    // 🌊 Initialize Infinite Wave Manager (lazy init - will be created when needed)
+    this.infiniteWaveManager = null;
+
     console.log("✅ Game Engine Initialized");
+  }
+
+  // 🌊 Lazy initialize Infinite Wave Manager
+  getInfiniteWaveManager() {
+    if (
+      !this.infiniteWaveManager &&
+      typeof InfiniteWaveManager !== "undefined"
+    ) {
+      this.infiniteWaveManager = new InfiniteWaveManager(this);
+      console.log("🌊 Infinite Wave Manager initialized");
+    }
+    return this.infiniteWaveManager;
+  }
+
+  // 🔔 Show notification - proxy to GameApp
+  showNotification(message, type = "info", duration = 3000) {
+    if (window.gameApp && window.gameApp.showNotification) {
+      window.gameApp.showNotification(message, type, duration);
+    } else {
+      console.log(`[${type.toUpperCase()}] ${message}`);
+    }
   }
 
   initAudio() {
@@ -426,10 +454,11 @@ class GameEngine {
     );
   }
 
-  startGame(startLevel = 1) {
+  startGame(startLevel = 1, infiniteMode = false) {
     this.gameState = GAME_STATES.PLAYING;
     this.isPaused = false; // 🔧 Fix: Ensure game is not paused when restarting
     this.gameStartTime = Date.now();
+    this.isInfiniteMode = infiniteMode; // 🌊 Set infinite mode flag
 
     // 🛡️ Initialize game session for anti-cheat
     this.gameSession = {
@@ -437,6 +466,7 @@ class GameEngine {
       startLevel: startLevel,
       sessionId: this.generateSessionId(),
       events: [],
+      infiniteMode: infiniteMode,
     };
 
     // Reset game state
@@ -461,8 +491,26 @@ class GameEngine {
     this.powerUps = [];
     this.particles = [];
 
-    // Initialize level
-    this.initLevel(startLevel);
+    // Initialize level or infinite mode
+    if (infiniteMode) {
+      this.initLevel(1); // Start at level 1 for infinite mode
+      const waveManager = this.getInfiniteWaveManager();
+      if (waveManager) {
+        waveManager.enable();
+        console.log("🌊 Infinite Wave Mode ACTIVATED!");
+      } else {
+        console.error("❌ Infinite Wave Manager not available!");
+        infiniteMode = false; // Fallback to classic mode
+        this.isInfiniteMode = false;
+        this.initLevel(startLevel);
+      }
+    } else {
+      this.initLevel(startLevel);
+      const waveManager = this.getInfiniteWaveManager();
+      if (waveManager) {
+        waveManager.disable();
+      }
+    }
 
     // Start game loop
     this.lastTime = performance.now();
@@ -481,7 +529,9 @@ class GameEngine {
     this.updateMobileControlsVisibility();
 
     this.updateUI();
-    console.log("🚀 Game Started!");
+    console.log(
+      infiniteMode ? "🌊 Infinite Wave Game Started!" : "🚀 Game Started!"
+    );
   }
 
   pauseGame() {
@@ -587,8 +637,18 @@ class GameEngine {
     // Update floating texts (use original deltaTime)
     this.updateFloatingTexts(deltaTime);
 
-    // Spawn aliens
-    this.updateAlienSpawning(deltaTime);
+    // Spawn aliens - use infinite wave manager if enabled
+    if (this.isInfiniteMode) {
+      const waveManager = this.getInfiniteWaveManager();
+      if (waveManager) {
+        waveManager.update(deltaTime);
+      } else {
+        // Fallback to normal spawning if manager not available
+        this.updateAlienSpawning(deltaTime);
+      }
+    } else {
+      this.updateAlienSpawning(deltaTime);
+    }
 
     // Check collisions
     this.checkCollisions();
