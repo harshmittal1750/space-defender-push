@@ -16,6 +16,10 @@ class GameEngine {
     this.powerUps = [];
     this.particles = [];
 
+    // Bullet pooling for better performance
+    this.bulletPool = [];
+    this.maxBulletPoolSize = 100;
+
     // Game state
     this.score = 0;
     this.level = 1;
@@ -25,7 +29,12 @@ class GameEngine {
     this.isPaused = false;
     this.gameStartTime = 0;
     this.gameSession = null; // 🛡️ Track session for anti-cheat
-    this.scoreMultiplier = 1; // 🛍️ SSD shop boost: 1x default, 2x with boost
+    this.scoreMultiplier = 1; // 🛍️ SD shop boost: 1x default, 2x with boost
+
+    // Additional tracking for backend
+    this.totalShots = 0;
+    this.totalHits = 0;
+    this.powerUpsCollected = 0;
 
     // Level management
     this.currentLevelConfig = null;
@@ -62,10 +71,27 @@ class GameEngine {
     // Performance tracking
     this.entityCleanupTimer = 0;
     this.performanceMode = false;
+    this.lastFPSCheck = 0;
+    this.frameRateStable = true;
+    this.lowPerformanceDetected = false;
 
     // Visual effects
     this.screenShake = 0;
     this.backgroundOffset = 0;
+
+    // 🌌 Space Transition Effects
+    this.isTransitioning = false;
+    this.transitionProgress = 0;
+    this.transitionType = "none";
+    this.spaceAmbientParticles = [];
+    this.levelTheme = "nebula"; // nebula, asteroid, deep_space, void, galaxy
+    this.transitionCallback = null;
+
+    // Visual effects for UI feedback
+    this.floatingTexts = [];
+    this.comboCounter = 0;
+    this.comboTimer = 0;
+    this.comboMultiplier = 1;
 
     this.init();
   }
@@ -86,12 +112,16 @@ class GameEngine {
     // Set up event listeners
     this.setupEventListeners();
 
-    // Load high score
-    this.highScore = web3Manager.getHighScore();
+    // Load high score - use cached value from GameApp if available
+    this.highScore =
+      window.gameApp?.cachedHighScore || web3Manager.getHighScore();
     this.updateUI();
 
     // Initialize first level
     this.initLevel(1);
+
+    // 🌌 Initialize space theme for level 1
+    this.levelTheme = this.getLevelTheme(1);
 
     console.log("✅ Game Engine Initialized");
   }
@@ -99,6 +129,9 @@ class GameEngine {
   initAudio() {
     this.audioManager = {
       backgroundMusic: document.getElementById("backgroundMusic"),
+      waveMusic1: document.getElementById("waveMusic1"),
+      waveMusic2: document.getElementById("waveMusic2"),
+      waveMusic3: document.getElementById("waveMusic3"),
       shootSound: document.getElementById("shootSound"),
       explosionSound: document.getElementById("explosionSound"),
       powerupSound: document.getElementById("powerupSound"),
@@ -111,9 +144,22 @@ class GameEngine {
       }
     });
 
-    if (this.audioManager.backgroundMusic) {
-      this.audioManager.backgroundMusic.volume = CONFIG.GAME.AUDIO.MUSIC_VOLUME;
-    }
+    // Set music volume for all tracks
+    const musicTracks = [
+      "backgroundMusic",
+      "waveMusic1",
+      "waveMusic2",
+      "waveMusic3",
+    ];
+    musicTracks.forEach((trackName) => {
+      if (this.audioManager[trackName]) {
+        this.audioManager[trackName].volume = CONFIG.GAME.AUDIO.MUSIC_VOLUME;
+      }
+    });
+
+    // Initialize dynamic music system
+    this.currentMusicTrack = null;
+    this.musicIntensity = 0; // 0-3, determines which track to play
   }
 
   setupEventListeners() {
@@ -139,9 +185,23 @@ class GameEngine {
       }
     });
 
-    // Resize handling
+    // Resize handling with debounce for better performance
+    let resizeTimeout;
     window.addEventListener("resize", () => {
-      this.handleResize();
+      clearTimeout(resizeTimeout);
+      resizeTimeout = setTimeout(() => {
+        this.handleResize();
+      }, 100); // Debounce resize events
+    });
+
+    // Also handle dev tools opening/closing via visibility change
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && this.canvas) {
+        // Page became visible again, ensure canvas is properly sized
+        setTimeout(() => {
+          this.handleResize();
+        }, 200);
+      }
     });
 
     // Touch controls setup
@@ -163,6 +223,16 @@ class GameEngine {
       case "KeyM":
         this.toggleSound();
         break;
+      case "KeyR":
+        // Ctrl+R or Cmd+R to restore canvas visibility
+        if (e.ctrlKey || e.metaKey) {
+          e.preventDefault();
+          this.restoreCanvasVisibility();
+          console.log(
+            "🔧 Canvas visibility restore triggered by keyboard shortcut (Ctrl/Cmd+R)"
+          );
+        }
+        break;
     }
   }
 
@@ -170,7 +240,7 @@ class GameEngine {
     this.keys[e.code] = false;
   }
 
-  handlePlayerInput() {
+  handlePlayerInput(frameMultiplier = 1.0) {
     if (!this.player || this.gameState !== GAME_STATES.PLAYING) return;
 
     // Keyboard movement
@@ -210,16 +280,20 @@ class GameEngine {
     this.player.keys.up = upPressed;
     this.player.keys.down = downPressed;
 
-    // Shooting (keyboard or touch)
+    // Frame rate normalized shooting for consistent behavior across different refresh rates
     const shouldShoot =
       this.keys["Space"] ||
       this.keys["KeyJ"] ||
       this.touchControls.fireButton.active;
+
     if (shouldShoot) {
-      const newBullets = this.player.shoot();
-      this.bullets.push(...newBullets);
+      // Use frame rate normalization to ensure consistent shooting regardless of display refresh rate
+      const newBullets = this.player.shootWithFrameNormalization
+        ? this.player.shootWithFrameNormalization(frameMultiplier)
+        : this.player.shoot();
 
       if (newBullets.length > 0) {
+        this.bullets.push(...newBullets);
         this.playSound("shootSound");
       }
     }
@@ -246,6 +320,7 @@ class GameEngine {
 
   startGame(startLevel = 1) {
     this.gameState = GAME_STATES.PLAYING;
+    this.isPaused = false; // 🔧 Fix: Ensure game is not paused when restarting
     this.gameStartTime = Date.now();
 
     // 🛡️ Initialize game session for anti-cheat
@@ -260,7 +335,7 @@ class GameEngine {
     this.score = 0;
     this.aliensKilled = 0;
     this.level = startLevel;
-    this.sessionSSDEarned = 0; // Track SSD earned this session
+    this.sessionSSDEarned = 0; // Track SD earned this session
     this.lives = CONFIG.GAME.PLAYER.MAX_HEALTH;
     this.scoreMultiplier = 1; // Reset score multiplier
 
@@ -269,7 +344,7 @@ class GameEngine {
     const playerY = CONFIG.GAME.CANVAS_HEIGHT - CONFIG.GAME.PLAYER.HEIGHT - 20;
     this.player = new Player(playerX, playerY);
 
-    // 🛍️ Apply active SSD shop boosts to player
+    // 🛍️ Apply active SD shop boosts to player
     this.applyActiveBoosts();
 
     // Clear all entities
@@ -285,8 +360,14 @@ class GameEngine {
     this.lastTime = performance.now();
     this.gameLoop();
 
-    // Start background music
-    this.playSound("backgroundMusic", true);
+    // Reset and start dynamic music system
+    this.currentMusicTrack = null; // 🔧 Fix: Reset music track to ensure it plays after restart
+    this.musicIntensity = 0;
+    this.switchMusicTrack(0); // Start with calm music
+
+    // 🌌 Initialize space ambience for the starting level
+    this.levelTheme = this.getLevelTheme(startLevel);
+    this.generateAmbientParticles();
 
     // Update mobile controls visibility
     this.updateMobileControlsVisibility();
@@ -330,17 +411,23 @@ class GameEngine {
     }
   }
 
-  gameLoop(currentTime = performance.now()) {
-    // Calculate delta time
-    const deltaTime = Math.min(currentTime - this.lastTime, 50); // Cap delta time
+  async gameLoop(currentTime = performance.now()) {
+    // Calculate delta time with better frame rate normalization
+    const rawDeltaTime = currentTime - this.lastTime;
+    const deltaTime = Math.min(rawDeltaTime, 50); // Cap delta time to prevent large jumps
     this.lastTime = currentTime;
 
     // Update FPS
     this.updateFPS(deltaTime);
 
+    // Frame rate normalization for consistent gameplay
+    // Target 60 FPS equivalent timing regardless of actual refresh rate
+    const targetFrameTime = 1000 / 60; // 16.67ms for 60 FPS
+    const frameMultiplier = deltaTime / targetFrameTime;
+
     // Only update game if playing
     if (this.gameState === GAME_STATES.PLAYING && !this.isPaused) {
-      this.update(deltaTime);
+      await this.update(deltaTime, frameMultiplier);
     }
 
     // Always render
@@ -351,36 +438,46 @@ class GameEngine {
       this.gameState === GAME_STATES.PLAYING ||
       this.gameState === GAME_STATES.PAUSED
     ) {
-      requestAnimationFrame((time) => this.gameLoop(time));
+      requestAnimationFrame(async (time) => await this.gameLoop(time));
     }
   }
 
-  update(deltaTime) {
-    // Handle input
-    this.handlePlayerInput();
+  async update(deltaTime, frameMultiplier = 1.0) {
+    // 🌌 Slow down game during space transitions for better visibility
+    const transitionSlowDown = this.isTransitioning ? 0.3 : 1.0;
+    const adjustedDeltaTime = deltaTime * transitionSlowDown;
+
+    // Handle input with frame rate normalization
+    this.handlePlayerInput(frameMultiplier);
 
     // Update player
     if (this.player) {
-      this.player.update(deltaTime);
+      this.player.update(adjustedDeltaTime);
 
       // Check if player died
       if (this.player.health <= 0) {
-        this.handlePlayerDeath();
+        await this.handlePlayerDeath();
         return;
       }
     }
 
     // Update bullets
-    this.updateBullets(deltaTime);
+    this.updateBullets(adjustedDeltaTime);
 
     // Update aliens
-    this.updateAliens(deltaTime);
+    this.updateAliens(adjustedDeltaTime);
 
     // Update power-ups
-    this.updatePowerUps(deltaTime);
+    this.updatePowerUps(adjustedDeltaTime);
 
     // Update particles
-    this.updateParticles(deltaTime);
+    this.updateParticles(adjustedDeltaTime);
+
+    // 🌌 Update space transition effects (use original deltaTime)
+    this.updateSpaceTransition(deltaTime);
+
+    // Update floating texts (use original deltaTime)
+    this.updateFloatingTexts(deltaTime);
 
     // Spawn aliens
     this.updateAlienSpawning(deltaTime);
@@ -396,6 +493,13 @@ class GameEngine {
 
     // Update visual effects
     this.updateVisualEffects(deltaTime);
+
+    // Update floating texts and combo system
+    this.updateFloatingTexts(deltaTime);
+    this.updateComboSystem(deltaTime);
+
+    // Update dynamic music based on game intensity
+    this.updateDynamicMusic();
 
     // Update UI
     this.updateUI();
@@ -481,23 +585,19 @@ class GameEngine {
         const alien = this.aliens[j];
         if (!alien.active) continue;
 
-        if (bullet.collidesWith(alien)) {
-          // Damage alien
-          const destroyed = alien.takeDamage(bullet.damage);
-          bullet.active = false;
+        if (
+          bullet.collidesWithEnhanced(
+            alien,
+            CONFIG.GAME.BULLET.COLLISION_PADDING
+          )
+        ) {
+          // Handle special bullet effects
+          this.handleBulletHit(bullet, alien, i, j);
 
-          if (destroyed) {
-            this.handleAlienDestroyed(alien);
-          } else {
-            // Just damaged
-            this.addParticles(
-              alien.x + alien.width / 2,
-              alien.y + alien.height / 2,
-              "small"
-            );
+          // For non-piercing bullets, break after first hit
+          if (!bullet.piercing) {
+            break;
           }
-
-          break;
         }
       }
     }
@@ -533,48 +633,298 @@ class GameEngine {
           this.player.addPowerUp(powerUp.type, powerUp.config.duration);
           powerUp.active = false;
           this.playSound("powerupSound");
-          this.addParticles(
+
+          // Enhanced power-up collection effect
+          const collectParticles = ExplosionEffect.createPowerUpEffect(
             powerUp.x + powerUp.width / 2,
-            powerUp.y + powerUp.height / 2,
-            "TRAIL"
+            powerUp.y + powerUp.height / 2
           );
+          this.particles.push(...collectParticles);
+
+          // Show power-up name
+          this.addFloatingText(
+            powerUp.x + powerUp.width / 2,
+            powerUp.y - 10,
+            powerUp.config.effect.toUpperCase(),
+            powerUp.config.color,
+            1500
+          );
+
           break;
         }
       }
     }
   }
 
+  // 🔫 Enhanced Bullet Hit Handling
+  handleBulletHit(bullet, alien, bulletIndex, alienIndex) {
+    // Skip if already hit by this bullet (for piercing bullets)
+    if (bullet.targetsHit && bullet.targetsHit.has(alien)) {
+      return;
+    }
+
+    // Mark alien as hit by this bullet
+    if (bullet.targetsHit) {
+      bullet.targetsHit.add(alien);
+    }
+
+    // Apply damage
+    const destroyed = alien.takeDamage(bullet.damage);
+
+    // Handle special bullet effects
+    this.applyBulletEffect(bullet, alien);
+
+    // Deactivate bullet if not piercing
+    if (!bullet.piercing) {
+      bullet.active = false;
+    }
+
+    if (destroyed) {
+      this.handleAlienDestroyed(alien);
+    } else {
+      // Show hit effect
+      const hitParticles = ExplosionEffect.createHitEffect(
+        alien.x + alien.width / 2,
+        alien.y + alien.height / 2
+      );
+      this.particles.push(...hitParticles);
+
+      // Show damage indicator
+      this.addFloatingText(
+        alien.x + alien.width / 2,
+        alien.y,
+        `-${bullet.damage}`,
+        bullet.color,
+        800
+      );
+    }
+  }
+
+  applyBulletEffect(bullet, hitAlien) {
+    switch (bullet.effect) {
+      case "chain":
+        this.handleLightningChain(bullet, hitAlien);
+        break;
+      case "burn":
+        this.applyBurnEffect(hitAlien, bullet);
+        break;
+      case "freeze":
+        this.applyFreezeEffect(hitAlien, bullet);
+        break;
+      case "plasma":
+        this.applyPlasmaExplosion(bullet, hitAlien);
+        break;
+      case "none":
+      default:
+        // Standard bullet, no special effect
+        break;
+    }
+
+    // Handle splash damage
+    if (bullet.splash) {
+      this.applySplashDamage(bullet, hitAlien);
+    }
+  }
+
+  handleLightningChain(bullet, startAlien) {
+    if (bullet.hasChained) return;
+
+    bullet.hasChained = true;
+    const chainRange = bullet.bulletConfig.chainRange || 80;
+    const maxChains = bullet.bulletConfig.maxChains || 3;
+    let chainCount = 0;
+    let currentTarget = startAlien;
+
+    const chainedTargets = new Set([startAlien]);
+
+    while (chainCount < maxChains) {
+      let nearestAlien = null;
+      let nearestDistance = chainRange;
+
+      // Find nearest unchained alien
+      for (const alien of this.aliens) {
+        if (!alien.active || chainedTargets.has(alien)) continue;
+
+        const distance = UTILS.distance(
+          currentTarget.x + currentTarget.width / 2,
+          currentTarget.y + currentTarget.height / 2,
+          alien.x + alien.width / 2,
+          alien.y + alien.height / 2
+        );
+
+        if (distance < nearestDistance) {
+          nearestDistance = distance;
+          nearestAlien = alien;
+        }
+      }
+
+      if (!nearestAlien) break;
+
+      // Create lightning arc effect
+      this.createLightningArc(currentTarget, nearestAlien);
+
+      // Damage chained alien
+      const destroyed = nearestAlien.takeDamage(bullet.damage);
+      chainedTargets.add(nearestAlien);
+
+      if (destroyed) {
+        this.handleAlienDestroyed(nearestAlien);
+      }
+
+      currentTarget = nearestAlien;
+      chainCount++;
+    }
+  }
+
+  createLightningArc(fromAlien, toAlien) {
+    // Create visual lightning effect between aliens
+    const arcParticles = ExplosionEffect.create(
+      (fromAlien.x + toAlien.x) / 2,
+      (fromAlien.y + toAlien.y) / 2,
+      "LIGHTNING_ARC"
+    );
+    this.particles.push(...arcParticles);
+  }
+
+  applyBurnEffect(alien, bullet) {
+    // Apply damage over time effect
+    if (!alien.statusEffects) alien.statusEffects = {};
+
+    alien.statusEffects.burn = {
+      damage: bullet.bulletConfig.burnDamage || 0.5,
+      duration: bullet.bulletConfig.burnDuration || 3000,
+      interval: 500, // Damage every 500ms
+      lastTick: Date.now(),
+    };
+  }
+
+  applyFreezeEffect(alien, bullet) {
+    // Apply slow effect
+    if (!alien.statusEffects) alien.statusEffects = {};
+
+    alien.statusEffects.freeze = {
+      slowFactor: bullet.bulletConfig.slowFactor || 0.5,
+      duration: bullet.bulletConfig.slowDuration || 2000,
+      startTime: Date.now(),
+    };
+  }
+
+  applyPlasmaExplosion(bullet, hitAlien) {
+    // Create energy pulse explosion
+    const pulseParticles = ExplosionEffect.create(
+      hitAlien.x + hitAlien.width / 2,
+      hitAlien.y + hitAlien.height / 2,
+      "PLASMA_EXPLOSION"
+    );
+    this.particles.push(...pulseParticles);
+    this.addScreenShake(8);
+  }
+
+  applySplashDamage(bullet, centerAlien) {
+    const splashRadius = bullet.bulletConfig.splashRadius || 40;
+    const centerX = centerAlien.x + centerAlien.width / 2;
+    const centerY = centerAlien.y + centerAlien.height / 2;
+
+    for (const alien of this.aliens) {
+      if (!alien.active || alien === centerAlien) continue;
+
+      const distance = UTILS.distance(
+        centerX,
+        centerY,
+        alien.x + alien.width / 2,
+        alien.y + alien.height / 2
+      );
+
+      if (distance <= splashRadius) {
+        const splashDamage = Math.max(1, Math.floor(bullet.damage * 0.5));
+        const destroyed = alien.takeDamage(splashDamage);
+
+        // Visual splash effect
+        this.addFloatingText(
+          alien.x + alien.width / 2,
+          alien.y,
+          `-${splashDamage}`,
+          bullet.color,
+          600
+        );
+
+        if (destroyed) {
+          this.handleAlienDestroyed(alien);
+        }
+      }
+    }
+
+    // Create splash explosion effect
+    const splashParticles = ExplosionEffect.create(
+      centerX,
+      centerY,
+      "SPLASH_EXPLOSION"
+    );
+    this.particles.push(...splashParticles);
+  }
+
   handleAlienDestroyed(alien) {
-    // Add score with multiplier boost
+    // Update combo system
+    this.comboCounter++;
+    this.comboTimer = 3000; // 3 seconds to maintain combo
+    this.comboMultiplier = Math.min(
+      5,
+      1 + Math.floor(this.comboCounter / 5) * 0.5
+    );
+
+    // Add score with multiplier boost and combo
     const baseScore = alien.points;
-    const multipliedScore = baseScore * this.scoreMultiplier;
-    this.score += multipliedScore;
+    const totalMultiplier = this.scoreMultiplier * this.comboMultiplier;
+    const finalScore = Math.floor(baseScore * totalMultiplier);
+    this.score += finalScore;
     this.aliensKilled++;
+
+    // Create floating score text
+    this.addFloatingText(
+      alien.x + alien.width / 2,
+      alien.y + alien.height / 2,
+      `+${finalScore}`,
+      "#ffff00",
+      1000
+    );
+
+    // Show combo multiplier if active
+    if (this.comboMultiplier > 1) {
+      this.addFloatingText(
+        alien.x + alien.width / 2,
+        alien.y + alien.height / 2 - 20,
+        `${this.comboCounter}x COMBO!`,
+        "#ff8800",
+        1500
+      );
+    }
 
     // Show score multiplier effect if active
     if (this.scoreMultiplier > 1) {
       console.log(
-        `🚀 Score boost! ${baseScore} x${this.scoreMultiplier} = ${multipliedScore}`
+        `🚀 Score boost! ${baseScore} x${totalMultiplier} = ${finalScore}`
       );
     }
 
-    // Track SSD earned this session
-    const ssdPerKill = parseFloat(CONFIG.SSD.REWARD_PER_KILL);
+    // Track SD earned this session
+    const ssdPerKill = parseFloat(CONFIG.SD.REWARD_PER_KILL);
     this.sessionSSDEarned += ssdPerKill;
 
-    // Update SSD display in real-time (if available)
+    // Update SD display in real-time (if available)
     if (window.gameApp && window.gameApp.updateSessionSSD) {
       window.gameApp.updateSessionSSD(this.sessionSSDEarned);
     }
 
-    // Create explosion effect
+    // Create enhanced explosion effect
+    const intensity = alien.type === "BOSS" ? 2 : 1;
     this.addParticles(
       alien.x + alien.width / 2,
       alien.y + alien.height / 2,
-      "EXPLOSION"
+      "EXPLOSION",
+      intensity
     );
     this.playSound("explosionSound");
-    this.addScreenShake(5);
+    this.addScreenShake(alien.type === "BOSS" ? 15 : 5);
 
     // Chance to spawn power-up
     if (Math.random() < CONFIG.GAME.POWERUP.SPAWN_CHANCE) {
@@ -597,11 +947,11 @@ class GameEngine {
     this.powerUps.push(powerUp);
   }
 
-  handlePlayerDeath() {
+  async handlePlayerDeath() {
     this.lives--;
 
     if (this.lives <= 0) {
-      this.gameOver();
+      await this.gameOver();
     } else {
       // Respawn player
       this.player.health = CONFIG.GAME.PLAYER.MAX_HEALTH;
@@ -619,7 +969,7 @@ class GameEngine {
     }
   }
 
-  gameOver() {
+  async gameOver() {
     this.gameState = GAME_STATES.GAME_OVER;
 
     // Update mobile controls visibility
@@ -631,20 +981,25 @@ class GameEngine {
       this.audioManager.backgroundMusic.currentTime = 0;
     }
 
-    // Check for new high score (compared to previously saved blockchain scores)
-    const savedHighScore = web3Manager.getHighScore();
+    // Check for new high score (compared to backend saved scores)
+    const savedHighScore = await web3Manager.getHighScoreFromBackend();
     const isNewHighScore = this.score > savedHighScore;
 
     // Update local high score for display
     if (this.score > this.highScore) {
       this.highScore = this.score;
+      // Also update the cached high score in GameApp for consistent display
+      if (window.gameApp) {
+        window.gameApp.cachedHighScore = this.score;
+      }
     }
 
-    // Show game over screen with blockchain comparison
+    // Show game over screen with backend comparison
     this.showGameOverScreen(isNewHighScore);
 
     console.log(
-      `💀 Game Over! Score: ${this.score}, Level: ${this.level}, Aliens Killed: ${this.aliensKilled}`
+      `💀 Game Over! Score: ${this.score}, Level: ${this.level}, Aliens Killed: ${this.aliensKilled}`,
+      `Previous High Score: ${savedHighScore}, New High Score: ${isNewHighScore}`
     );
   }
 
@@ -653,10 +1008,12 @@ class GameEngine {
     const aliensNeededForNextLevel = this.level * 10;
     if (this.aliensKilled >= aliensNeededForNextLevel && this.level < 10) {
       this.level++;
-      this.initLevel(this.level);
 
-      // Show level up notification
-      this.showLevelUpNotification();
+      // 🌌 Start space transition effect
+      this.startSpaceTransition(() => {
+        this.initLevel(this.level);
+        this.showLevelUpNotification();
+      });
     }
   }
 
@@ -677,6 +1034,133 @@ class GameEngine {
     this.screenShake = Math.max(this.screenShake, intensity);
   }
 
+  addFloatingText(x, y, text, color, duration = 1000) {
+    this.floatingTexts.push({
+      x: x,
+      y: y,
+      text: text,
+      color: color,
+      life: duration,
+      maxLife: duration,
+      vx: (Math.random() - 0.5) * 2,
+      vy: -1 - Math.random(),
+    });
+  }
+
+  updateFloatingTexts(deltaTime) {
+    for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
+      const text = this.floatingTexts[i];
+      text.life -= deltaTime;
+      text.x += text.vx * deltaTime * 0.1;
+      text.y += text.vy * deltaTime * 0.1;
+
+      if (text.life <= 0) {
+        this.floatingTexts.splice(i, 1);
+      }
+    }
+  }
+
+  updateComboSystem(deltaTime) {
+    if (this.comboTimer > 0) {
+      this.comboTimer -= deltaTime;
+      if (this.comboTimer <= 0) {
+        // Reset combo
+        this.comboCounter = 0;
+        this.comboMultiplier = 1;
+      }
+    }
+  }
+
+  updateDynamicMusic() {
+    if (!this.soundEnabled) return;
+
+    // Calculate music intensity based on game state
+    let newIntensity = 0;
+
+    // Base intensity on level
+    newIntensity += Math.min(this.level - 1, 1);
+
+    // Add intensity based on enemy count
+    if (this.aliens.length > 15) newIntensity += 1;
+    if (this.aliens.length > 25) newIntensity += 1;
+
+    // Add intensity based on combo
+    if (this.comboCounter > 10) newIntensity += 1;
+
+    // Cap at 3
+    newIntensity = Math.min(3, newIntensity);
+
+    if (newIntensity !== this.musicIntensity) {
+      this.switchMusicTrack(newIntensity);
+      this.musicIntensity = newIntensity;
+    }
+  }
+
+  switchMusicTrack(intensity) {
+    const trackNames = [
+      "backgroundMusic",
+      "waveMusic1",
+      "waveMusic2",
+      "waveMusic3",
+    ];
+    const newTrackName = trackNames[intensity];
+
+    if (newTrackName === this.currentMusicTrack) return;
+
+    // Fade out current track
+    if (this.currentMusicTrack && this.audioManager[this.currentMusicTrack]) {
+      this.fadeOutTrack(this.audioManager[this.currentMusicTrack]);
+    }
+
+    // Fade in new track
+    if (this.audioManager[newTrackName]) {
+      this.fadeInTrack(this.audioManager[newTrackName]);
+      this.currentMusicTrack = newTrackName;
+    }
+
+    console.log(`🎵 Music intensity changed to ${intensity}: ${newTrackName}`);
+  }
+
+  fadeOutTrack(audio) {
+    const originalVolume = CONFIG.GAME.AUDIO.MUSIC_VOLUME;
+    const fadeSteps = 20;
+    const stepTime = 50;
+    let currentStep = 0;
+
+    const fadeInterval = setInterval(() => {
+      currentStep++;
+      const newVolume = originalVolume * (1 - currentStep / fadeSteps);
+      audio.volume = Math.max(0, newVolume);
+
+      if (currentStep >= fadeSteps) {
+        clearInterval(fadeInterval);
+        audio.pause();
+        audio.currentTime = 0;
+      }
+    }, stepTime);
+  }
+
+  fadeInTrack(audio) {
+    const targetVolume = CONFIG.GAME.AUDIO.MUSIC_VOLUME;
+    const fadeSteps = 20;
+    const stepTime = 50;
+    let currentStep = 0;
+
+    audio.volume = 0;
+    audio.currentTime = 0;
+    audio.play().catch((e) => console.warn("Audio play failed:", e));
+
+    const fadeInterval = setInterval(() => {
+      currentStep++;
+      const newVolume = targetVolume * (currentStep / fadeSteps);
+      audio.volume = Math.min(targetVolume, newVolume);
+
+      if (currentStep >= fadeSteps) {
+        clearInterval(fadeInterval);
+      }
+    }, stepTime);
+  }
+
   updateVisualEffects(deltaTime) {
     // Update screen shake
     if (this.screenShake > 0) {
@@ -693,12 +1177,42 @@ class GameEngine {
     this.entityCleanupTimer++;
 
     if (this.entityCleanupTimer >= CONFIG.GAME.PERFORMANCE.CLEANUP_INTERVAL) {
-      this.bullets = this.bullets.filter((bullet) => bullet.active);
+      // Remove inactive bullets and return them to pool for reuse
+      this.bullets = this.bullets.filter((bullet) => {
+        if (!bullet.active) {
+          this.returnBulletToPool(bullet);
+          return false;
+        }
+        return true;
+      });
+
       this.aliens = this.aliens.filter((alien) => alien.active);
       this.powerUps = this.powerUps.filter((powerUp) => powerUp.active);
       this.particles = this.particles.filter((particle) => particle.active);
 
       this.entityCleanupTimer = 0;
+    }
+  }
+
+  // Bullet pooling methods for better performance on low-end hardware
+  getBulletFromPool(x, y, vx, vy, bulletType) {
+    let bullet;
+
+    if (this.bulletPool.length > 0) {
+      bullet = this.bulletPool.pop();
+      bullet.reset(x, y, vx, vy, bulletType);
+    } else {
+      bullet = new Bullet(x, y, vx, vy, bulletType);
+    }
+
+    return bullet;
+  }
+
+  returnBulletToPool(bullet) {
+    if (this.bulletPool.length < this.maxBulletPoolSize) {
+      bullet.active = false;
+      bullet.trail = []; // Clear trail for next use
+      this.bulletPool.push(bullet);
     }
   }
 
@@ -717,11 +1231,20 @@ class GameEngine {
     // Render background
     this.renderBackground();
 
+    // 🌌 Render space ambient effects
+    this.renderSpaceAmbience();
+
+    // 🌌 Render space transition effects
+    this.renderSpaceTransition();
+
     // Render game entities
     this.renderEntities();
 
     // Render UI overlays
     this.renderGameUI();
+
+    // 🌌 Render floating texts (on top of everything)
+    this.renderFloatingTexts();
 
     // Restore screen shake
     if (this.screenShake > 0) {
@@ -735,19 +1258,39 @@ class GameEngine {
   }
 
   renderBackground() {
-    // Space background with moving stars
-    this.ctx.fillStyle = "rgba(0, 5, 20, 0.1)";
+    // Dynamic space background based on level theme
+    const themeColors = {
+      nebula: "rgba(25, 5, 40, 0.1)", // Purple nebula
+      asteroid: "rgba(40, 25, 5, 0.1)", // Brown asteroid field
+      deep_space: "rgba(0, 5, 20, 0.1)", // Deep blue space
+      void: "rgba(5, 0, 10, 0.1)", // Dark void
+      galaxy: "rgba(20, 10, 30, 0.1)", // Galaxy purple
+    };
+
+    this.ctx.fillStyle =
+      themeColors[this.levelTheme] || themeColors["deep_space"];
     this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
 
-    // Moving star field
-    this.ctx.fillStyle = "#ffffff";
+    // Moving star field with theme-appropriate colors
+    const starColors = {
+      nebula: ["#FFB6C1", "#DDA0DD", "#98FB98"],
+      asteroid: ["#F4A460", "#CD853F", "#DEB887"],
+      deep_space: ["#FFFFFF", "#87CEEB", "#B0C4DE"],
+      void: ["#8A2BE2", "#4B0082", "#483D8B"],
+      galaxy: ["#FFD700", "#FFA500", "#FF6347"],
+    };
+
+    const colors = starColors[this.levelTheme] || starColors["deep_space"];
+
     for (let i = 0; i < 50; i++) {
       const x = (i * 37) % this.canvas.width;
       const y =
         (i * 23 + this.backgroundOffset * (1 + (i % 3))) % this.canvas.height;
       const alpha = 0.3 + (i % 3) * 0.3;
+      const colorIndex = i % colors.length;
 
       this.ctx.globalAlpha = alpha;
+      this.ctx.fillStyle = colors[colorIndex];
       this.ctx.fillRect(x, y, 1, 1);
     }
     this.ctx.globalAlpha = 1;
@@ -785,6 +1328,72 @@ class GameEngine {
     if (this.player) {
       this.renderPowerUpIndicators();
     }
+
+    // Render floating texts
+    this.renderFloatingTexts();
+
+    // Render combo indicator
+    if (this.comboMultiplier > 1) {
+      this.renderComboIndicator();
+    }
+  }
+
+  renderFloatingTexts() {
+    this.ctx.save();
+    this.ctx.textAlign = "center";
+    this.ctx.font = "bold 16px Orbitron";
+    this.ctx.strokeStyle = "#000000";
+    this.ctx.lineWidth = 3;
+
+    for (const text of this.floatingTexts) {
+      const alpha = text.life / text.maxLife;
+      const scale = 0.5 + alpha * 0.5;
+
+      this.ctx.globalAlpha = alpha;
+      this.ctx.fillStyle = text.color;
+
+      this.ctx.save();
+      this.ctx.translate(text.x, text.y);
+      this.ctx.scale(scale, scale);
+
+      // Text outline
+      this.ctx.strokeText(text.text, 0, 0);
+      // Text fill
+      this.ctx.fillText(text.text, 0, 0);
+
+      this.ctx.restore();
+    }
+
+    this.ctx.restore();
+  }
+
+  renderComboIndicator() {
+    this.ctx.save();
+
+    const x = this.canvas.width - 150;
+    const y = 100;
+
+    // Background
+    this.ctx.fillStyle = "rgba(255, 136, 0, 0.8)";
+    this.ctx.fillRect(x, y, 120, 40);
+
+    // Border
+    this.ctx.strokeStyle = "#ff8800";
+    this.ctx.lineWidth = 2;
+    this.ctx.strokeRect(x, y, 120, 40);
+
+    // Text
+    this.ctx.fillStyle = "#ffffff";
+    this.ctx.font = "bold 14px Orbitron";
+    this.ctx.textAlign = "center";
+    this.ctx.fillText(`${this.comboCounter}x COMBO`, x + 60, y + 16);
+    this.ctx.fillText(
+      `${this.comboMultiplier.toFixed(1)}x SCORE`,
+      x + 60,
+      y + 32
+    );
+
+    this.ctx.restore();
   }
 
   renderPowerUpIndicators() {
@@ -837,15 +1446,272 @@ class GameEngine {
     );
   }
 
+  // 🌌 Space Ambience Rendering
+  renderSpaceAmbience() {
+    // Render ambient space particles
+    this.spaceAmbientParticles.forEach((particle) => {
+      if (particle.life <= 0) return;
+
+      this.ctx.save();
+      this.ctx.globalAlpha = particle.alpha;
+      this.ctx.fillStyle = particle.color;
+
+      // Add twinkling effect for ambient particles
+      if (particle.twinkle !== undefined) {
+        particle.twinkle += 0.05;
+        const twinkleAlpha = (Math.sin(particle.twinkle) + 1) * 0.5;
+        this.ctx.globalAlpha *= twinkleAlpha;
+      }
+
+      // Scale particle if needed
+      if (particle.scale !== 1) {
+        this.ctx.translate(particle.x, particle.y);
+        this.ctx.scale(particle.scale, particle.scale);
+        this.ctx.translate(-particle.x, -particle.y);
+      }
+
+      // Render as a glowing dot
+      this.ctx.beginPath();
+      this.ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+      this.ctx.fill();
+
+      // Add glow effect for larger particles
+      if (particle.size > 2) {
+        this.ctx.globalAlpha *= 0.3;
+        this.ctx.beginPath();
+        this.ctx.arc(particle.x, particle.y, particle.size * 2, 0, Math.PI * 2);
+        this.ctx.fill();
+      }
+
+      this.ctx.restore();
+    });
+  }
+
+  renderSpaceTransition() {
+    if (!this.isTransitioning) return;
+
+    // Render transition overlay
+    this.ctx.save();
+
+    // Create transition effect based on type
+    if (this.transitionType === "warp") {
+      this.renderWarpTransition();
+    } else if (this.transitionType === "fold") {
+      this.renderFoldTransition();
+    } else if (this.transitionType === "rift") {
+      this.renderRiftTransition();
+    } else if (this.transitionType === "quantum") {
+      this.renderQuantumTransition();
+    } else {
+      this.renderFadeTransition();
+    }
+
+    this.ctx.restore();
+  }
+
+  renderWarpTransition() {
+    // Warp speed effect with streaking particles
+    this.spaceAmbientParticles.forEach((particle) => {
+      if (particle.life <= 0) return;
+
+      this.ctx.save();
+      this.ctx.globalAlpha = particle.alpha * 0.8;
+      this.ctx.strokeStyle = particle.color;
+      this.ctx.lineWidth = particle.size;
+
+      // Draw motion trails
+      this.ctx.beginPath();
+      this.ctx.moveTo(particle.x, particle.y);
+      this.ctx.lineTo(
+        particle.x - particle.vx * 20,
+        particle.y - particle.vy * 20
+      );
+      this.ctx.stroke();
+
+      this.ctx.restore();
+    });
+  }
+
+  renderFoldTransition() {
+    // Space folding effect with ripples
+    const centerX = CONFIG.GAME.CANVAS_WIDTH / 2;
+    const centerY = CONFIG.GAME.CANVAS_HEIGHT / 2;
+    const maxRadius = Math.max(
+      CONFIG.GAME.CANVAS_WIDTH,
+      CONFIG.GAME.CANVAS_HEIGHT
+    );
+
+    this.ctx.save();
+    this.ctx.globalAlpha = 0.3;
+    this.ctx.strokeStyle = this.getTransitionColor();
+    this.ctx.lineWidth = 2;
+
+    // Draw concentric ripples
+    for (let i = 0; i < 8; i++) {
+      const radius = (this.transitionProgress * maxRadius + i * 80) % maxRadius;
+      const alpha = 1 - radius / maxRadius;
+      this.ctx.globalAlpha = alpha * 0.5; // Fade out as ripples expand
+      this.ctx.beginPath();
+      this.ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+      this.ctx.stroke();
+    }
+
+    this.ctx.restore();
+  }
+
+  renderRiftTransition() {
+    // Dimensional rift effect
+    const centerX = CONFIG.GAME.CANVAS_WIDTH / 2;
+    const centerY = CONFIG.GAME.CANVAS_HEIGHT / 2;
+
+    this.ctx.save();
+    this.ctx.globalAlpha = 0.6;
+
+    // Create jagged rift
+    this.ctx.strokeStyle = this.getTransitionColor();
+    this.ctx.lineWidth = 3;
+    this.ctx.beginPath();
+
+    const riftLength = this.transitionProgress * CONFIG.GAME.CANVAS_HEIGHT;
+    const segments = 10;
+
+    for (let i = 0; i <= segments; i++) {
+      const y = centerY - riftLength / 2 + (i / segments) * riftLength;
+      const x = centerX + Math.sin(i * 0.5 + this.transitionProgress * 10) * 20;
+
+      if (i === 0) {
+        this.ctx.moveTo(x, y);
+      } else {
+        this.ctx.lineTo(x, y);
+      }
+    }
+
+    this.ctx.stroke();
+    this.ctx.restore();
+  }
+
+  renderQuantumTransition() {
+    // Quantum tunnel effect
+    const centerX = CONFIG.GAME.CANVAS_WIDTH / 2;
+    const centerY = CONFIG.GAME.CANVAS_HEIGHT / 2;
+
+    this.ctx.save();
+
+    // Create tunnel effect with multiple circles
+    for (let i = 0; i < 8; i++) {
+      const progress = (this.transitionProgress + i * 0.1) % 1;
+      const radius = progress * 200;
+      const alpha = (1 - progress) * 0.5;
+
+      this.ctx.globalAlpha = alpha;
+      this.ctx.strokeStyle = this.getTransitionColor();
+      this.ctx.lineWidth = 2;
+      this.ctx.beginPath();
+      this.ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+      this.ctx.stroke();
+    }
+
+    this.ctx.restore();
+  }
+
+  renderFadeTransition() {
+    // Simple fade effect
+    this.ctx.save();
+    this.ctx.globalAlpha = Math.sin(this.transitionProgress * Math.PI) * 0.3;
+    this.ctx.fillStyle = this.getTransitionColor();
+    this.ctx.fillRect(
+      0,
+      0,
+      CONFIG.GAME.CANVAS_WIDTH,
+      CONFIG.GAME.CANVAS_HEIGHT
+    );
+    this.ctx.restore();
+  }
+
+  renderFloatingTexts() {
+    this.floatingTexts.forEach((text) => {
+      if (text.life <= 0) return;
+
+      this.ctx.save();
+      this.ctx.globalAlpha = text.alpha;
+      this.ctx.fillStyle = text.color;
+      this.ctx.font = "bold 24px Arial";
+      this.ctx.textAlign = "center";
+      this.ctx.textBaseline = "middle";
+
+      // Add glow effect
+      this.ctx.shadowColor = text.color;
+      this.ctx.shadowBlur = 10;
+
+      this.ctx.fillText(text.text, text.x, text.y);
+      this.ctx.restore();
+    });
+  }
+
   updateFPS(deltaTime) {
     this.frameCount++;
     this.fpsUpdateTime += deltaTime;
 
     if (this.fpsUpdateTime >= 1000) {
       this.fps = (this.frameCount * 1000) / this.fpsUpdateTime;
+
+      // Performance monitoring and automatic optimization
+      this.monitorPerformance();
+
       this.frameCount = 0;
       this.fpsUpdateTime = 0;
     }
+  }
+
+  monitorPerformance() {
+    const now = Date.now();
+    if (now - this.lastFPSCheck < 2000) return; // Check every 2 seconds
+
+    this.lastFPSCheck = now;
+
+    // Detect consistent low performance
+    if (this.fps < 45) {
+      if (!this.lowPerformanceDetected) {
+        this.lowPerformanceDetected = true;
+        console.warn("⚠️ Low performance detected, enabling optimizations...");
+        this.enablePerformanceOptimizations();
+      }
+    } else if (this.fps > 55 && this.lowPerformanceDetected) {
+      // Performance recovered
+      this.lowPerformanceDetected = false;
+      console.log(
+        "✅ Performance recovered, disabling emergency optimizations"
+      );
+      this.disableEmergencyOptimizations();
+    }
+  }
+
+  enablePerformanceOptimizations() {
+    // Reduce particle count
+    if (this.particles.length > 50) {
+      this.particles = this.particles.slice(0, 50);
+    }
+
+    // Enable performance mode
+    this.performanceMode = true;
+
+    // Reduce bullet trail length for better performance
+    this.bullets.forEach((bullet) => {
+      if (bullet.maxTrailLength > 4) {
+        bullet.maxTrailLength = 4;
+      }
+    });
+
+    console.log("🔧 Performance optimizations enabled");
+  }
+
+  disableEmergencyOptimizations() {
+    // Only disable emergency optimizations, keep performanceMode if manually set
+    this.bullets.forEach((bullet) => {
+      bullet.maxTrailLength = 8; // Restore normal trail length
+    });
+
+    console.log("🔧 Emergency optimizations disabled");
   }
 
   updateUI() {
@@ -856,9 +1722,18 @@ class GameEngine {
     document.getElementById("lives").textContent = this.player
       ? this.player.health
       : this.lives;
-    document.getElementById("highScore").textContent = UTILS.formatScore(
-      this.highScore
-    );
+    // Use the most current high score available (cached from backend or local)
+    const currentHighScore = window.gameApp?.cachedHighScore || this.highScore;
+    const highScoreElement = document.getElementById("highScore");
+    if (highScoreElement) {
+      highScoreElement.textContent = UTILS.formatScore(currentHighScore);
+      console.log("🎯 GameEngine.updateUI() - High score display updated:", {
+        gameEngineHighScore: this.highScore,
+        cachedHighScore: window.gameApp?.cachedHighScore,
+        finalDisplayed: currentHighScore,
+        formatted: UTILS.formatScore(currentHighScore),
+      });
+    }
   }
 
   showGameOverScreen(isNewHighScore) {
@@ -868,7 +1743,7 @@ class GameEngine {
     document.getElementById("finalLevel").textContent = this.level;
     document.getElementById("aliensKilled").textContent = this.aliensKilled;
 
-    // Show SSD earned this session
+    // Show SD earned this session
     const sessionSSDElement = document.getElementById("sessionSSDEarned");
     if (sessionSSDElement) {
       sessionSSDElement.textContent = this.sessionSSDEarned.toFixed(2);
@@ -889,13 +1764,13 @@ class GameEngine {
     document.getElementById("pauseMenu").classList.remove("hidden");
   }
 
-  // 🛍️ SSD SHOP BOOSTS INTEGRATION
+  // 🛍️ SD SHOP BOOSTS INTEGRATION
 
   async applyActiveBoosts() {
     if (!this.player || !web3Manager.isConnected) return;
 
     try {
-      console.log("🛍️ Checking for active SSD shop boosts...");
+      console.log("🛍️ Checking for active SD shop boosts...");
 
       // Check each boost type
       const boostChecks = [
@@ -917,7 +1792,7 @@ class GameEngine {
         }
       }
     } catch (error) {
-      console.error("Failed to apply SSD boosts:", error);
+      console.error("Failed to apply SD boosts:", error);
     }
   }
 
@@ -971,8 +1846,212 @@ class GameEngine {
   }
 
   showLevelUpNotification() {
-    // You can implement a toast notification here
+    // Enhanced level up notification with space theme
+    const spaceRegionName = this.getSpaceRegionName(this.level);
     console.log(`🎉 Level Up! Welcome to ${this.currentLevelConfig.name}`);
+    console.log(`🌌 Entering ${spaceRegionName}`);
+
+    // Add floating text effect with longer duration
+    this.addFloatingText(
+      CONFIG.GAME.CANVAS_WIDTH / 2,
+      CONFIG.GAME.CANVAS_HEIGHT / 2 - 50,
+      `LEVEL ${this.level}: ${this.currentLevelConfig.name}`,
+      "#FFD700",
+      4000 // Increased from 2000ms to 4000ms
+    );
+
+    this.addFloatingText(
+      CONFIG.GAME.CANVAS_WIDTH / 2,
+      CONFIG.GAME.CANVAS_HEIGHT / 2 - 20,
+      `Entering ${spaceRegionName}`,
+      "#87CEEB",
+      3500 // Increased from 1500ms to 3500ms
+    );
+  }
+
+  // 🌌 Space Transition Effects
+  startSpaceTransition(callback) {
+    if (this.isTransitioning) return;
+
+    this.isTransitioning = true;
+    this.transitionProgress = 0;
+    this.transitionType = this.getTransitionType(this.level);
+    this.transitionCallback = callback;
+    this.levelTheme = this.getLevelTheme(this.level);
+
+    // Generate transition particles
+    this.generateTransitionParticles();
+
+    console.log(
+      `🌌 Starting ${this.transitionType} transition to ${this.levelTheme} space`
+    );
+    console.log("⏱️ Transition will last ~5 seconds with slowed gameplay");
+  }
+
+  updateSpaceTransition(deltaTime) {
+    if (!this.isTransitioning) return;
+
+    this.transitionProgress += deltaTime * 0.0008; // 5 second transition (slower for visibility)
+
+    // Update transition particles
+    this.spaceAmbientParticles.forEach((particle) => {
+      particle.x += particle.vx * deltaTime;
+      particle.y += particle.vy * deltaTime;
+      particle.life -= deltaTime;
+      particle.alpha = Math.max(0, particle.life / particle.maxLife);
+
+      // Apply transition-specific effects
+      if (this.transitionType === "warp") {
+        particle.vx *= 1.05; // Slower acceleration for warp effect
+        particle.vy *= 1.05;
+      } else if (this.transitionType === "fold") {
+        particle.scale = 1 + Math.sin(particle.life * 0.005) * 0.3; // Slower pulsing
+      }
+    });
+
+    // Remove dead particles
+    this.spaceAmbientParticles = this.spaceAmbientParticles.filter(
+      (p) => p.life > 0
+    );
+
+    // Complete transition
+    if (this.transitionProgress >= 1) {
+      this.completeSpaceTransition();
+    }
+  }
+
+  completeSpaceTransition() {
+    this.isTransitioning = false;
+    this.transitionProgress = 0;
+
+    // Execute callback (level initialization)
+    if (this.transitionCallback) {
+      this.transitionCallback();
+      this.transitionCallback = null;
+    }
+
+    // Generate ambient particles for new space region
+    this.generateAmbientParticles();
+  }
+
+  generateTransitionParticles() {
+    this.spaceAmbientParticles = [];
+    const particleCount = 50;
+
+    for (let i = 0; i < particleCount; i++) {
+      const angle = (Math.PI * 2 * i) / particleCount;
+      const distance = UTILS.randomFloat(100, 300);
+      const speed = UTILS.randomFloat(0.5, 2);
+
+      this.spaceAmbientParticles.push({
+        x: CONFIG.GAME.CANVAS_WIDTH / 2 + Math.cos(angle) * distance,
+        y: CONFIG.GAME.CANVAS_HEIGHT / 2 + Math.sin(angle) * distance,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 5000, // Extended for longer visibility
+        maxLife: 5000,
+        alpha: 1,
+        color: this.getTransitionColor(),
+        size: UTILS.randomFloat(2, 6),
+        scale: 1,
+      });
+    }
+  }
+
+  generateAmbientParticles() {
+    // Add fewer, longer-lasting ambient particles for atmosphere
+    const ambientCount = 20;
+
+    for (let i = 0; i < ambientCount; i++) {
+      this.spaceAmbientParticles.push({
+        x: UTILS.randomFloat(0, CONFIG.GAME.CANVAS_WIDTH),
+        y: UTILS.randomFloat(0, CONFIG.GAME.CANVAS_HEIGHT),
+        vx: UTILS.randomFloat(-0.2, 0.2),
+        vy: UTILS.randomFloat(-0.2, 0.2),
+        life: UTILS.randomFloat(5000, 10000),
+        maxLife: UTILS.randomFloat(5000, 10000),
+        alpha: UTILS.randomFloat(0.3, 0.7),
+        color: this.getAmbientColor(),
+        size: UTILS.randomFloat(1, 3),
+        scale: 1,
+        twinkle: UTILS.randomFloat(0, Math.PI * 2),
+      });
+    }
+  }
+
+  getTransitionType(level) {
+    if (level <= 2) return "fade";
+    if (level <= 4) return "warp";
+    if (level <= 6) return "fold";
+    if (level <= 8) return "rift";
+    return "quantum";
+  }
+
+  getLevelTheme(level) {
+    if (level <= 2) return "nebula";
+    if (level <= 4) return "asteroid";
+    if (level <= 6) return "deep_space";
+    if (level <= 8) return "void";
+    return "galaxy";
+  }
+
+  getSpaceRegionName(level) {
+    const themes = {
+      nebula: "Stellar Nursery",
+      asteroid: "Asteroid Fields",
+      deep_space: "Deep Space Sector",
+      void: "The Dark Void",
+      galaxy: "Galactic Core",
+    };
+    return themes[this.getLevelTheme(level)] || "Unknown Space";
+  }
+
+  getTransitionColor() {
+    const colors = {
+      fade: "#87CEEB",
+      warp: "#00FFFF",
+      fold: "#9370DB",
+      rift: "#FF6347",
+      quantum: "#FFD700",
+    };
+    return colors[this.transitionType] || "#FFFFFF";
+  }
+
+  getAmbientColor() {
+    const colors = {
+      nebula: "#FF69B4",
+      asteroid: "#CD853F",
+      deep_space: "#191970",
+      void: "#4B0082",
+      galaxy: "#FFD700",
+    };
+    return colors[this.levelTheme] || "#FFFFFF";
+  }
+
+  addFloatingText(x, y, text, color = "#FFFFFF", duration = 1000) {
+    this.floatingTexts.push({
+      x,
+      y,
+      text,
+      color,
+      life: duration,
+      maxLife: duration,
+      alpha: 1,
+      vx: 0,
+      vy: -0.2, // Slower upward drift for better readability
+    });
+  }
+
+  updateFloatingTexts(deltaTime) {
+    this.floatingTexts.forEach((text) => {
+      text.x += text.vx * deltaTime;
+      text.y += text.vy * deltaTime;
+      text.life -= deltaTime;
+      text.alpha = Math.max(0, text.life / text.maxLife);
+    });
+
+    // Remove expired texts
+    this.floatingTexts = this.floatingTexts.filter((text) => text.life > 0);
   }
 
   // Audio methods
@@ -994,6 +2073,12 @@ class GameEngine {
       Object.values(this.audioManager).forEach((audio) => {
         if (audio) audio.pause();
       });
+      this.currentMusicTrack = null;
+    } else {
+      // Resume music if game is playing
+      if (this.gameState === GAME_STATES.PLAYING) {
+        this.switchMusicTrack(this.musicIntensity);
+      }
     }
 
     console.log(`🔊 Sound ${this.soundEnabled ? "enabled" : "disabled"}`);
@@ -1002,7 +2087,18 @@ class GameEngine {
   handleResize() {
     // Handle responsive canvas resizing if needed
     const container = this.canvas.parentElement;
+    if (!container) {
+      console.warn("Canvas container not found during resize");
+      return;
+    }
+
     const containerRect = container.getBoundingClientRect();
+
+    // Check if container is actually visible and has dimensions
+    if (containerRect.width === 0 || containerRect.height === 0) {
+      console.warn("Container has zero dimensions, skipping resize");
+      return;
+    }
 
     // Maintain aspect ratio
     const aspectRatio = CONFIG.GAME.CANVAS_WIDTH / CONFIG.GAME.CANVAS_HEIGHT;
@@ -1014,8 +2110,95 @@ class GameEngine {
       newWidth = newHeight * aspectRatio;
     }
 
+    // Ensure minimum canvas size for visibility
+    const minWidth = 200;
+    const minHeight = 150;
+
+    if (newWidth < minWidth) {
+      newWidth = minWidth;
+      newHeight = newWidth / aspectRatio;
+    }
+
+    if (newHeight < minHeight) {
+      newHeight = minHeight;
+      newWidth = newHeight * aspectRatio;
+    }
+
+    // Update canvas display size
     this.canvas.style.width = newWidth + "px";
     this.canvas.style.height = newHeight + "px";
+
+    // Ensure canvas internal dimensions match config
+    this.canvas.width = CONFIG.GAME.CANVAS_WIDTH;
+    this.canvas.height = CONFIG.GAME.CANVAS_HEIGHT;
+
+    // Force canvas to be visible and properly positioned
+    this.canvas.style.display = "block";
+    this.canvas.style.visibility = "visible";
+
+    // Log resize info for debugging
+    console.log(
+      `🔄 Canvas resized: ${newWidth}x${newHeight} (display), ${this.canvas.width}x${this.canvas.height} (internal)`
+    );
+
+    // Ensure the canvas context is still valid
+    if (!this.ctx || this.ctx.canvas !== this.canvas) {
+      console.warn("Canvas context lost during resize, reinitializing...");
+      this.ctx = this.canvas.getContext("2d");
+    }
+
+    // Force a redraw if game is active
+    if (
+      this.gameState === GAME_STATES.PLAYING ||
+      this.gameState === GAME_STATES.PAUSED
+    ) {
+      requestAnimationFrame(() => {
+        this.render();
+      });
+    }
+  }
+
+  // 🔧 Failsafe method to restore canvas visibility
+  restoreCanvasVisibility() {
+    console.log("🔧 Attempting to restore canvas visibility...");
+
+    if (!this.canvas) {
+      console.error("Canvas not found!");
+      return false;
+    }
+
+    // Force canvas to be visible
+    this.canvas.style.display = "block";
+    this.canvas.style.visibility = "visible";
+    this.canvas.style.opacity = "1";
+
+    // Reset any potential positioning issues
+    this.canvas.style.position = "relative";
+    this.canvas.style.zIndex = "1";
+
+    // Ensure canvas has proper dimensions
+    this.canvas.width = CONFIG.GAME.CANVAS_WIDTH;
+    this.canvas.height = CONFIG.GAME.CANVAS_HEIGHT;
+
+    // Reinitialize context if needed
+    if (!this.ctx || this.ctx.canvas !== this.canvas) {
+      this.ctx = this.canvas.getContext("2d");
+      console.log("🔧 Canvas context reinitialized");
+    }
+
+    // Force a resize to ensure proper sizing
+    this.handleResize();
+
+    // Force a redraw
+    if (
+      this.gameState === GAME_STATES.PLAYING ||
+      this.gameState === GAME_STATES.PAUSED
+    ) {
+      this.render();
+    }
+
+    console.log("✅ Canvas visibility restoration complete");
+    return true;
   }
 
   // 🛡️ Generate unique session ID for anti-cheat
@@ -1253,20 +2436,37 @@ class GameEngine {
     }
   }
 
-  // Save score to blockchain
+  // Save score to backend API
   async saveScore() {
-    const success = await web3Manager.saveScore(
+    const playTime =
+      this.gameStartTime > 0
+        ? Math.floor((Date.now() - this.gameStartTime) / 1000)
+        : 0;
+    const powerUpsCollected = this.powerUpsCollected || 0;
+    const accuracy = this.calculateAccuracy();
+
+    const result = await web3Manager.saveScore(
       this.score,
       this.level,
       this.aliensKilled,
       "normal",
-      this.gameSession // 🛡️ Pass session for validation
+      this.gameSession,
+      playTime,
+      powerUpsCollected,
+      accuracy
     );
-    if (success) {
-      console.log("💾 Score saved to Somnia blockchain!");
+
+    if (result && result.success) {
+      console.log("💾 Score saved successfully!", result);
       return true;
     }
     return false;
+  }
+
+  // Calculate shooting accuracy
+  calculateAccuracy() {
+    if (this.totalShots === 0) return 0;
+    return Math.round((this.totalHits / this.totalShots) * 100);
   }
 }
 

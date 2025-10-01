@@ -1,4 +1,4 @@
-// Somnia Space Defender - Web3 Manager
+// Space Defender - Web3 Manager
 class Web3Manager {
   constructor() {
     this.web3 = null;
@@ -26,6 +26,9 @@ class Web3Manager {
     // Reset state first
     this.resetState();
 
+    // Enhanced delay and MetaMask readiness check
+    await this.waitForMetaMaskReady();
+
     // Check if MetaMask is installed and available
     if (typeof window.ethereum !== "undefined" && window.ethereum.isMetaMask) {
       this.web3 = new Web3(window.ethereum);
@@ -42,11 +45,25 @@ class Web3Manager {
           const isConnected = await this.verifyConnection();
           if (isConnected) {
             await this.handleAccountsChanged(accounts);
-            // Also check the network
-            const chainId = await window.ethereum.request({
-              method: "eth_chainId",
-            });
-            this.handleNetworkChanged(chainId);
+            // Enhanced network verification with extended retry and better error handling
+            const networkResult =
+              await this.verifyNetworkConnectionWithFallback();
+            if (networkResult.success) {
+              console.log("✅ Network verified and correct");
+              this.handleNetworkChanged(this.networkId); // Update UI state
+
+              // Update high score if game app is available
+              if (window.gameApp && window.gameApp.updateHighScore) {
+                console.log("🎯 Auto-updating high score on wallet connection");
+                setTimeout(() => window.gameApp.updateHighScore(), 500);
+              }
+            } else {
+              console.warn(
+                `⚠️ Network verification failed: ${networkResult.error}`
+              );
+              // Don't immediately show error - schedule a retry
+              this.scheduleNetworkRetry();
+            }
           } else {
             this.handleDisconnect();
           }
@@ -69,6 +86,142 @@ class Web3Manager {
     this.gameContract = null;
     this.leaderboardContract = null;
     this.isConnected = false;
+  }
+
+  // Enhanced MetaMask readiness check
+  async waitForMetaMaskReady(maxWait = 3000) {
+    console.log("⏳ Waiting for MetaMask to be ready...");
+    const startTime = Date.now();
+
+    while (Date.now() - startTime < maxWait) {
+      try {
+        // Check if MetaMask is present and responsive
+        if (
+          typeof window.ethereum !== "undefined" &&
+          window.ethereum.isMetaMask
+        ) {
+          // Try a simple request to see if MetaMask is responsive
+          await window.ethereum
+            .request({
+              method: "eth_requestAccounts",
+              params: [],
+            })
+            .catch(() => {
+              // This will fail if not connected, but that's OK - we just want to test responsiveness
+            });
+
+          console.log("✅ MetaMask is ready and responsive");
+          return true;
+        }
+      } catch (error) {
+        // MetaMask not ready yet, continue waiting
+      }
+
+      // Wait 100ms before next check
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+
+    console.log("⏰ MetaMask readiness check timed out, proceeding anyway");
+    return false;
+  }
+
+  // Enhanced network verification with better error handling and fallbacks
+  async verifyNetworkConnectionWithFallback(maxRetries = 5) {
+    console.log("🌐 Starting enhanced network verification...");
+
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      try {
+        if (!window.ethereum) {
+          return { success: false, error: "No Ethereum provider found" };
+        }
+
+        console.log(`🔍 Network verification attempt ${attempt}/${maxRetries}`);
+
+        // Try to get the current chain ID
+        const chainId = await window.ethereum.request({
+          method: "eth_chainId",
+        });
+
+        console.log(
+          `📡 Retrieved chain ID: ${chainId}, expected: ${CONFIG.NETWORK.chainId}`
+        );
+
+        this.networkId = chainId;
+
+        if (chainId === CONFIG.NETWORK.chainId) {
+          return { success: true, chainId };
+        } else {
+          // Wrong network detected
+          return {
+            success: false,
+            error: `Wrong network. Connected to ${chainId}, expected ${CONFIG.NETWORK.chainId}`,
+            wrongNetwork: true,
+            currentChainId: chainId,
+            expectedChainId: CONFIG.NETWORK.chainId,
+          };
+        }
+      } catch (error) {
+        console.warn(
+          `🔄 Network verification attempt ${attempt} failed:`,
+          error
+        );
+
+        if (attempt === maxRetries) {
+          return {
+            success: false,
+            error: `Network verification failed after ${maxRetries} attempts: ${error.message}`,
+            finalError: error,
+          };
+        }
+
+        // Progressive delay: 200ms, 400ms, 800ms, 1600ms
+        const delay = Math.min(200 * Math.pow(2, attempt - 1), 1600);
+        console.log(`⏳ Waiting ${delay}ms before retry...`);
+        await new Promise((resolve) => setTimeout(resolve, delay));
+      }
+    }
+
+    return {
+      success: false,
+      error: "Network verification failed - unknown error",
+    };
+  }
+
+  // Schedule a delayed network retry to handle timing issues
+  scheduleNetworkRetry() {
+    console.log("📅 Scheduling network retry in 2 seconds...");
+    setTimeout(async () => {
+      console.log("🔄 Executing scheduled network retry...");
+      const networkResult = await this.verifyNetworkConnectionWithFallback();
+
+      if (networkResult.success) {
+        console.log("✅ Scheduled network retry succeeded!");
+        this.handleNetworkChanged(this.networkId);
+
+        // Update UI to show successful connection
+        if (this.isConnected) {
+          this.updateWalletUI();
+        }
+
+        // Notify user of successful recovery
+        if (window.gameApp && window.gameApp.showNotification) {
+          window.gameApp.showNotification(
+            "🌐 Network connection restored!",
+            "success"
+          );
+        }
+      } else {
+        console.warn(
+          "❌ Scheduled network retry also failed:",
+          networkResult.error
+        );
+
+        // Only show error UI if it's actually a wrong network (not just timing)
+        if (networkResult.wrongNetwork) {
+          this.handleNetworkChanged(networkResult.currentChainId);
+        }
+      }
+    }, 2000);
   }
 
   async verifyConnection() {
@@ -120,7 +273,7 @@ class Web3Manager {
 
       if (accounts.length > 0) {
         await this.handleAccountsChanged(accounts);
-        await this.ensureSomniaNetwork();
+        await this.ensureRiseNetwork();
         return true;
       }
     } catch (error) {
@@ -131,23 +284,23 @@ class Web3Manager {
     return false;
   }
 
-  async ensureSomniaNetwork() {
+  async ensureRiseNetwork() {
     try {
       const currentChainId = await window.ethereum.request({
         method: "eth_chainId",
       });
 
       if (currentChainId !== CONFIG.NETWORK.chainId) {
-        await this.switchToSomniaNetwork();
+        await this.switchToRiseNetwork();
       }
     } catch (error) {
-      console.error("Failed to ensure Somnia network:", error);
+      console.error("Failed to ensure Rise network:", error);
     }
   }
 
-  async switchToSomniaNetwork() {
+  async switchToRiseNetwork() {
     try {
-      // Try to switch to Somnia testnet
+      // Try to switch to Rise testnet
       await window.ethereum.request({
         method: "wallet_switchEthereumChain",
         params: [{ chainId: CONFIG.NETWORK.chainId }],
@@ -169,14 +322,12 @@ class Web3Manager {
             ],
           });
         } catch (addError) {
-          console.error("Failed to add Somnia network:", addError);
-          this.showError(
-            "Failed to add Somnia network. Please add it manually."
-          );
+          console.error("Failed to add Rise network:", addError);
+          this.showError("Failed to add Rise network. Please add it manually.");
         }
       } else {
-        console.error("Failed to switch to Somnia network:", switchError);
-        this.showError("Please switch to Somnia testnet manually.");
+        console.error("Failed to switch to Rise network:", switchError);
+        this.showError("Please switch to Rise testnet manually.");
       }
     }
   }
@@ -217,15 +368,24 @@ class Web3Manager {
         "Expected:",
         CONFIG.NETWORK.chainId
       );
-      this.showWarning(
-        "Please switch to Somnia testnet for full functionality."
-      );
+      this.showWarning("Please switch to Rise testnet for full functionality.");
 
       // Disable game functionality on wrong network
       this.onWrongNetwork();
     } else {
       console.log("✅ Connected to correct network:", CONFIG.NETWORK.chainName);
       this.onCorrectNetwork();
+
+      // If we're now on the correct network and have an account, enable game functionality
+      if (this.account && window.gameApp) {
+        console.log("🎮 Network is now correct, updating game UI");
+        // Small delay to let UI update
+        setTimeout(() => {
+          if (window.gameApp.updateGameAvailability) {
+            window.gameApp.updateGameAvailability();
+          }
+        }, 100);
+      }
     }
 
     if (this.onNetworkChange) {
@@ -262,22 +422,55 @@ class Web3Manager {
 
   // Check if we can proceed with game functionality
   canPlayGame() {
-    return this.isConnected && this.networkId === CONFIG.NETWORK.chainId;
+    const connected = this.isConnected && this.account;
+    const correctNetwork = this.networkId === CONFIG.NETWORK.chainId;
+
+    console.log("🎮 canPlayGame check:", {
+      isConnected: this.isConnected,
+      hasAccount: !!this.account,
+      networkId: this.networkId,
+      expectedNetwork: CONFIG.NETWORK.chainId,
+      connected,
+      correctNetwork,
+    });
+
+    return connected && correctNetwork;
+  }
+
+  // Enhanced network check with retry
+  async verifyNetworkConnection(retries = 3) {
+    for (let i = 0; i < retries; i++) {
+      try {
+        if (window.ethereum) {
+          const chainId = await window.ethereum.request({
+            method: "eth_chainId",
+          });
+          console.log(`🌐 Network verification attempt ${i + 1}: ${chainId}`);
+          this.networkId = chainId;
+          return chainId === CONFIG.NETWORK.chainId;
+        }
+      } catch (error) {
+        console.warn(`Network check attempt ${i + 1} failed:`, error);
+        if (i < retries - 1) {
+          await new Promise((resolve) => setTimeout(resolve, 500)); // Wait 500ms before retry
+        }
+      }
+    }
+    return false;
   }
 
   async loadContractABI() {
     // Complete ABI with all functions needed for the game
     return [
-      // Core game functions
+      // Core game functions - New submitScore for direct blockchain submission
       {
         inputs: [
           { name: "_score", type: "uint256" },
           { name: "_level", type: "uint8" },
           { name: "_aliensKilled", type: "uint16" },
-          { name: "_gameMode", type: "string" },
         ],
         name: "submitScore",
-        outputs: [],
+        outputs: [{ name: "success", type: "bool" }],
         stateMutability: "nonpayable",
         type: "function",
       },
@@ -301,7 +494,7 @@ class Web3Manager {
         stateMutability: "view",
         type: "function",
       },
-      // SSD Shop functions
+      // SD Shop functions
       {
         inputs: [{ name: "_itemId", type: "uint256" }],
         name: "buyShopItem",
@@ -370,7 +563,7 @@ class Web3Manager {
         stateMutability: "view",
         type: "function",
       },
-      // SSD stats function
+      // SD stats function
       {
         inputs: [{ name: "_player", type: "address" }],
         name: "getPlayerSSDStats",
@@ -443,77 +636,140 @@ class Web3Manager {
     level,
     aliensKilled = 0,
     gameMode = "normal",
-    gameSession = null
+    gameSession = null,
+    playTime = 0,
+    powerUpsCollected = 0,
+    accuracy = 0
   ) {
-    if (!this.isConnected) {
-      console.warn("Wallet not connected, saving score locally");
-      this.saveScoreLocally(score, level);
-      return;
-    }
-
-    // 🛡️ ANTI-CHEAT VALIDATION
-    const validationResult = this.validateScore(
-      score,
-      level,
-      aliensKilled,
-      gameSession
-    );
-    if (!validationResult.valid) {
-      console.error("🚨 Score validation failed:", validationResult.reason);
-      this.showError(`Score validation failed: ${validationResult.reason}`);
-      return false;
-    }
-
     try {
-      // Save locally as backup
-      this.saveScoreLocally(score, level);
+      // Generate session if not provided
+      if (!gameSession) {
+        gameSession = {
+          startTime: Date.now(),
+          startLevel: level,
+          sessionId: apiService.generateGameSession(),
+          events: [],
+        };
+      }
 
-      // Save to blockchain if contract is available
-      if (this.gameContract) {
-        console.log("🔗 Saving score to blockchain...", {
+      let blockchainTxHash = null;
+      let ssdReward = 0;
+
+      // Step 1: Submit to blockchain first (if connected and has aliens killed)
+      if (this.isConnected && this.gameContract && aliensKilled > 0) {
+        console.log("🔗 Submitting score to blockchain...", {
           score,
           level,
           aliensKilled,
-          gameMode,
-          validation: "✅ Passed",
+          account: this.account,
         });
 
-        const tx = await this.gameContract.methods
-          .submitScore(score, level, aliensKilled, gameMode)
-          .send({
-            from: this.account,
-            gas: 1200000, // Increased gas limit for more complex function
+        try {
+          const tx = await this.gameContract.methods
+            .submitScore(score, level, aliensKilled)
+            .send({
+              from: this.account,
+              gas: 1400000, // Increased gas limit for score submission
+            });
+
+          blockchainTxHash = tx.transactionHash;
+          ssdReward = aliensKilled * 0.01; // 0.01 SD per alien
+
+          console.log("✅ Blockchain submission successful!", {
+            txHash: blockchainTxHash,
+            ssdReward,
           });
 
-        console.log("✅ Score saved to blockchain!", tx.transactionHash);
+          // Update local high score immediately after blockchain success
+          this.saveScoreLocally(score, level);
 
-        // 🎉 Calculate and show SSD reward
-        const ssdReward = aliensKilled * parseFloat(CONFIG.SSD.REWARD_PER_KILL);
-        if (ssdReward > 0) {
-          console.log(
-            `💰 SSD Reward: ${ssdReward} SSD for ${aliensKilled} aliens killed`
-          );
+          // Show SD reward notification immediately
           this.showSSDRewardNotification(ssdReward, aliensKilled);
+        } catch (blockchainError) {
+          console.error("❌ Blockchain submission failed:", blockchainError);
+          throw new Error(
+            `Blockchain submission failed: ${blockchainError.message}`
+          );
+        }
+      } else {
+        // Save locally if not connected to blockchain or no aliens killed
+        console.log(
+          "💾 Saving locally (no blockchain connection or no aliens killed)"
+        );
+        this.saveScoreLocally(score, level);
+      }
+
+      // Step 2: Submit to backend (for analytics, leaderboards, achievements)
+      console.log("🔗 Submitting score to backend...", {
+        score,
+        level,
+        aliensKilled,
+        gameMode,
+        playTime,
+        txHash: blockchainTxHash,
+      });
+
+      const submitData = {
+        score,
+        level,
+        aliensKilled,
+        gameMode,
+        gameSession,
+        playTime,
+        powerUpsCollected,
+        accuracy,
+        playerAddress:
+          this.account || "0x0000000000000000000000000000000000000000",
+        blockchainTxHash, // Include blockchain transaction hash
+        ssdAlreadyRewarded: ssdReward > 0, // Tell backend SD was already rewarded
+      };
+
+      const result = await apiService.submitScore(submitData);
+
+      if (result.success) {
+        console.log("✅ Backend submission successful!", {
+          scoreId: result.scoreId,
+          blockchainTxHash,
+          ssdReward,
+          newAchievements: result.newAchievements,
+        });
+
+        // Show achievement notifications
+        if (result.newAchievements && result.newAchievements.length > 0) {
+          this.showAchievementNotifications(result.newAchievements);
         }
 
-        this.showSuccess("Score saved to blockchain!");
-        return true;
+        this.showSuccess("Score saved successfully!");
+        return {
+          success: true,
+          blockchainTxHash,
+          ssdReward,
+          ...result,
+        };
       } else {
-        console.log("💾 Score saved locally (contract not initialized)");
-        return true;
+        throw new Error(result.error || "Failed to submit score");
       }
     } catch (error) {
-      console.error("Failed to save score to blockchain:", error);
-      console.log("💾 Score saved locally as fallback");
+      console.error("Score submission failed:", error);
+
+      // Save locally as fallback if blockchain/backend failed
+      this.saveScoreLocally(score, level);
 
       // Show user-friendly error message
-      if (error.message.includes("User denied")) {
-        this.showWarning("Transaction cancelled by user");
+      if (error.message.includes("validation failed")) {
+        this.showError(`Score validation failed: ${error.message}`);
+      } else if (error.message.includes("Submission cooldown")) {
+        this.showWarning("Please wait before submitting another score");
+      } else if (error.message.includes("timeout")) {
+        this.showWarning("Score submission timed out, but saved locally");
       } else {
-        this.showWarning("Failed to save to blockchain, saved locally instead");
+        this.showWarning("Failed to submit score, saved locally instead");
       }
 
-      return false;
+      return {
+        success: false,
+        error: error.message,
+      };
     }
   }
 
@@ -628,12 +884,12 @@ class Web3Manager {
       scores.splice(100);
     }
 
-    localStorage.setItem("somniaSpaceDefender_scores", JSON.stringify(scores));
+    localStorage.setItem("spaceDefender_scores", JSON.stringify(scores));
   }
 
   getLocalScores() {
     try {
-      const scores = localStorage.getItem("somniaSpaceDefender_scores");
+      const scores = localStorage.getItem("spaceDefender_scores");
       return scores ? JSON.parse(scores) : [];
     } catch (error) {
       console.error("Failed to load local scores:", error);
@@ -701,6 +957,28 @@ class Web3Manager {
     if (userScores.length === 0) return 0; // New player starts at 0
 
     return Math.max(...userScores.map((s) => s.score));
+  }
+
+  // Get high score from backend (more reliable)
+  async getHighScoreFromBackend() {
+    try {
+      if (!this.account) {
+        console.log("🎯 No account connected, returning 0 for high score");
+        return 0;
+      }
+
+      console.log("🎯 Fetching high score for account:", this.account);
+      const playerStats = await apiService.getPlayerStats(this.account);
+      const highScore = playerStats.stats?.highScore || 0;
+      console.log("🎯 High score from backend:", highScore);
+      return highScore;
+    } catch (error) {
+      console.warn(
+        "Failed to get high score from backend, using local:",
+        error
+      );
+      return this.getHighScore();
+    }
   }
 
   updateWalletUI() {
@@ -904,26 +1182,39 @@ class Web3Manager {
       return await this.web3.eth.estimateGas(transaction);
     } catch (error) {
       console.error("Failed to estimate gas:", error);
-      return 100000; // Default gas limit
+      return 1400000; // Default gas limit
     }
   }
 
-  isOnSomniaNetwork() {
+  isOnRiseNetwork() {
     return this.networkId === CONFIG.NETWORK.chainId;
   }
 
-  // 🎉 SSD REWARD NOTIFICATION SYSTEM
+  // 🎉 SD REWARD NOTIFICATION SYSTEM
 
   showSSDRewardNotification(ssdAmount, aliensKilled = 0, source = "Gameplay") {
     if (window.gameApp && window.gameApp.showSSDReward) {
       window.gameApp.showSSDReward(ssdAmount, aliensKilled, source);
     } else {
       // Fallback notification
-      console.log(`🎉 SSD REWARD: +${ssdAmount} SSD from ${source}!`);
+      console.log(`🎉 SD REWARD: +${ssdAmount} SD from ${source}!`);
     }
 
     // Also trigger balance refresh
     this.triggerBalanceUpdate();
+  }
+
+  showAchievementNotifications(achievements) {
+    if (window.gameApp && window.gameApp.showAchievements) {
+      window.gameApp.showAchievements(achievements);
+    } else {
+      // Fallback notification
+      achievements.forEach((achievement) => {
+        console.log(
+          `🏆 ACHIEVEMENT UNLOCKED: ${achievement.name} - ${achievement.description}`
+        );
+      });
+    }
   }
 
   triggerBalanceUpdate() {
@@ -934,7 +1225,7 @@ class Web3Manager {
     }
   }
 
-  // Check if player has an active boost from SSD shop
+  // Check if player has an active boost from SD shop
   async hasActiveBoost(itemId) {
     if (!this.gameContract || !this.account) {
       return false;
@@ -952,7 +1243,7 @@ class Web3Manager {
     }
   }
 
-  // 🛍️ SSD SHOP FUNCTIONALITY
+  // 🛍️ SD SHOP FUNCTIONALITY
 
   async getShopItems() {
     if (!this.gameContract) {
@@ -987,11 +1278,11 @@ class Web3Manager {
       const itemPrice = item.price;
 
       console.log(
-        `💰 Item price: ${this.web3.utils.fromWei(itemPrice, "ether")} SSD`
+        `💰 Item price: ${this.web3.utils.fromWei(itemPrice, "ether")} SD`
       );
 
-      // Step 1: Approve SSD token spending
-      console.log("📝 Approving SSD token spending...");
+      // Step 1: Approve SD token spending
+      console.log("📝 Approving SD token spending...");
       const ssdContract = new this.web3.eth.Contract(
         [
           {
@@ -1010,9 +1301,9 @@ class Web3Manager {
 
       const approveTx = await ssdContract.methods
         .approve(CONFIG.CONTRACTS.GAME_SCORE, itemPrice)
-        .send({ from: this.account, gas: 1000000 });
+        .send({ from: this.account, gas: 1200000 });
 
-      console.log("✅ SSD approval successful:", approveTx.transactionHash);
+      console.log("✅ SD approval successful:", approveTx.transactionHash);
 
       // Step 2: Purchase the item
       console.log("🛒 Purchasing item...");
@@ -1060,7 +1351,7 @@ class Web3Manager {
       console.log("✅ Twitter verified:", tx.transactionHash);
 
       // 🎉 Show Twitter reward notification
-      const twitterReward = parseFloat(CONFIG.SSD.TWITTER_REWARD);
+      const twitterReward = parseFloat(CONFIG.SD.TWITTER_REWARD);
       this.showSSDRewardNotification(twitterReward, 0, "Twitter Verification");
 
       return true;
@@ -1100,7 +1391,7 @@ class Web3Manager {
     }
   }
 
-  // 💰 SSD STATS FUNCTIONALITY
+  // 💰 SD STATS FUNCTIONALITY
 
   async getSSDStats() {
     if (!this.gameContract || !this.account) {
@@ -1117,7 +1408,7 @@ class Web3Manager {
         balance: this.web3.utils.fromWei(stats.balance, "ether"),
       };
     } catch (error) {
-      console.error("Failed to get SSD stats:", error);
+      console.error("Failed to get SD stats:", error);
       return { earned: "0", spent: "0", balance: "0" };
     }
   }
@@ -1175,7 +1466,7 @@ class Web3Manager {
     }
 
     try {
-      // Get SSD token contract
+      // Get SD token contract
       const ssdContract = new this.web3.eth.Contract(
         [
           {
@@ -1194,7 +1485,7 @@ class Web3Manager {
         .call();
       return this.web3.utils.fromWei(balance, "ether");
     } catch (error) {
-      console.error("Failed to get contract SSD balance:", error);
+      console.error("Failed to get contract SD balance:", error);
       return "0";
     }
   }
@@ -1205,9 +1496,9 @@ class Web3Manager {
     }
 
     try {
-      console.log(`💰 Funding contract with ${amount} SSD tokens...`);
+      console.log(`💰 Funding contract with ${amount} SD tokens...`);
 
-      // Get SSD token contract
+      // Get SD token contract
       const ssdContract = new this.web3.eth.Contract(
         [
           {
@@ -1228,7 +1519,7 @@ class Web3Manager {
 
       const tx = await ssdContract.methods
         .transfer(CONFIG.CONTRACTS.GAME_SCORE, amountWei)
-        .send({ from: this.account, gas: 1100000 });
+        .send({ from: this.account, gas: 1400000 });
 
       console.log("✅ Contract funded:", tx.transactionHash);
       return true;
@@ -1244,7 +1535,7 @@ class Web3Manager {
     }
 
     try {
-      console.log(`💸 Withdrawing ${amount} SSD from contract...`);
+      console.log(`💸 Withdrawing ${amount} SD from contract...`);
 
       const amountWei = this.web3.utils.toWei(amount.toString(), "ether");
 

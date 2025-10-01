@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Somnia Space Defender - Web3 Game</title>
+    <title>Space Defender - Web3 Game</title>
     <link rel="stylesheet" href="styles/main.css" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -22,7 +22,7 @@
       <!-- Web3 Connection Panel -->
       <div id="web3Panel" class="panel hidden">
         <div class="panel-content">
-          <h1>🚀 Somnia Space Defender</h1>
+          <h1>🚀 Space Defender</h1>
           <p>Defend the galaxy against alien invasion!</p>
 
           <!-- Wallet Detection Status -->
@@ -35,6 +35,32 @@
             <button id="connectWallet" class="btn btn-primary hidden">
               🔗 Connect Wallet
             </button>
+
+            <!-- Advanced Connection Options -->
+            <div
+              id="advancedConnectOptions"
+              class="advanced-connect-options hidden"
+            >
+              <div class="connection-methods">
+                <h4>🔗 Choose Connection Method</h4>
+                <button id="connectMetaMask" class="btn btn-connector">
+                  🦊 MetaMask (Recommended)
+                </button>
+                <button id="connectWalletConnect" class="btn btn-connector">
+                  🔗 WalletConnect
+                </button>
+                <button id="connectCoinbase" class="btn btn-connector">
+                  🔵 Coinbase Wallet
+                </button>
+                <button id="connectInjected" class="btn btn-connector">
+                  💼 Other Injected Wallet
+                </button>
+              </div>
+              <p class="connection-note">
+                ℹ️ If one method fails, others will be tried automatically
+              </p>
+            </div>
+
             <button id="disconnectWallet" class="btn btn-secondary hidden">
               🔌 Disconnect
             </button>
@@ -43,6 +69,9 @@
             </button>
             <button id="downloadWallet" class="btn btn-primary hidden">
               📥 Get Wallet
+            </button>
+            <button id="showAdvancedConnect" class="btn btn-outline hidden">
+              ⚙️ Advanced Connect
             </button>
           </div>
 
@@ -78,25 +107,25 @@
             </button>
           </div>
 
-          <!-- Somnia Resources Dropdown -->
+          <!-- Rise Resources Dropdown -->
           <div class="somnia-resources">
             <div class="dropdown">
               <button
                 id="somniaResourcesBtn"
                 class="btn btn-secondary dropdown-btn"
               >
-                🌐 Somnia Resources ▼
+                🌐 Rise Resources ▼
               </button>
               <div id="somniaDropdown" class="dropdown-content hidden">
-                <h4>🚰 Get STT Tokens (Faucets)</h4>
+                <h4>🚰 Get ETH Tokens (Faucets)</h4>
                 <a
-                  href="https://testnet.somnia.network"
+                  href="https://faucet.risechain.com/"
                   target="_blank"
                   class="dropdown-link"
                 >
-                  🏠 Official Somnia Testnet
+                  🏠 Official Rise Faucet
                 </a>
-                <a
+                <!-- <a
                   href="https://www.gas.zip/faucet/somnia"
                   target="_blank"
                   class="dropdown-link"
@@ -109,16 +138,16 @@
                   class="dropdown-link"
                 >
                   💧 Faucet.trade
-                </a>
+                </a> -->
                 <hr class="dropdown-divider" />
-                <h4>💱 Trade SSD Tokens</h4>
+                <!-- <h4>💱 Trade SD Tokens</h4>
                 <a
                   href="https://testnet.euclidswap.io/swap"
                   target="_blank"
                   class="dropdown-link"
                 >
-                  🔄 Euclid Swap (SSD Trading)
-                </a>
+                  🔄 Euclid Swap (SD Trading)
+                </a> -->
               </div>
             </div>
           </div>
@@ -155,7 +184,7 @@
           </div>
           <div class="hud-right">
             <div class="stat">
-              <span class="label">💰 SSD:</span>
+              <span class="label">💰 SD:</span>
               <span id="hudSSDBalance">0</span>
             </div>
             <div class="stat">
@@ -224,22 +253,38 @@
             <button id="openTutorial" class="btn btn-secondary">
               🎓 Tutorial
             </button>
-            <button id="openShop" class="btn btn-secondary">🛍️ SSD Shop</button>
+            <button id="openShop" class="btn btn-secondary">🛍️ SD Shop</button>
             <button id="openTwitter" class="btn btn-secondary">
-              🐦 Twitter (5 SSD)
+              🐦 Twitter (Get 1 SD)
+            </button>
+            <button id="openFaucets" class="btn btn-secondary">
+              🚰 Get Test Tokens
             </button>
             <button id="openFeatures" class="btn btn-secondary">
               🚀 Upcoming
             </button>
+            <button id="contactSupport" class="btn btn-secondary">
+              💬 Support
+            </button>
           </div>
           <div class="euclid-link">
-            <p>
-              💎 Trade SSD tokens on
+            <!-- <p>
+              💎 Trade SD tokens on
               <a
                 href="https://testnet.euclidswap.io/pools/ssd.eucl-stt"
                 target="_blank"
               >
                 Euclid Swap
+              </a>
+            </p> -->
+            <p class="support-link">
+              💬 Need help? Contact support:
+              <a
+                href="https://x.com/chainalphaai"
+                target="_blank"
+                class="support-link-text"
+              >
+                @chainalphaai
               </a>
             </p>
           </div>
@@ -277,7 +322,7 @@
             <p>Level Reached: <span id="finalLevel">1</span></p>
             <p>Aliens Defeated: <span id="aliensKilled">0</span></p>
             <p style="color: #ffd700; font-weight: bold">
-              💰 SSD Earned: <span id="sessionSSDEarned">0</span>
+              💰 SD Earned: <span id="sessionSSDEarned">0</span>
             </p>
           </div>
           <div id="newHighScore" class="new-record hidden">
@@ -305,12 +350,12 @@
         </div>
       </div>
 
-      <!-- SSD Shop -->
+      <!-- SD Shop -->
       <div id="ssdShop" class="panel overlay hidden">
         <div class="panel-content">
-          <h2>🛍️ SSD Power-Up Shop</h2>
+          <h2>🛍️ SD Power-Up Shop</h2>
           <div class="ssd-balance">
-            <p>💰 SSD Balance: <span id="ssdBalance">0</span> SSD</p>
+            <p>💰 SD Balance: <span id="ssdBalance">0</span> SD</p>
             <p>
               🎮 Earned: <span id="ssdEarned">0</span> | 💸 Spent:
               <span id="ssdSpent">0</span>
@@ -328,24 +373,148 @@
         <div class="panel-content">
           <h2>🐦 Twitter Verification</h2>
           <p>
-            Connect your Twitter account to earn <strong>5 SSD tokens!</strong>
+            Verify your Twitter account to earn <strong>1 SD token!</strong>
           </p>
-          <div id="twitterForm" class="twitter-form">
+
+          <!-- Step 1: Generate Code -->
+          <div id="twitterStepGenerate" class="twitter-step">
+            <h3>Step 1: Generate Verification Code</h3>
             <input
               type="text"
               id="twitterHandle"
               placeholder="@your_handle"
               maxlength="50"
             />
-            <button id="verifyTwitter" class="btn btn-primary">
-              Verify & Claim 5 SSD
+            <button id="generateCode" class="btn btn-primary">
+              Generate Verification Code
             </button>
           </div>
+
+          <!-- Step 2: Tweet Instructions -->
+          <div id="twitterStepTweet" class="twitter-step hidden">
+            <h3>Step 2: Post Verification Tweet</h3>
+            <p><strong>Your tweet will include:</strong></p>
+            <div id="tweetTemplate" class="tweet-template">
+              <!-- Will be populated with tweet text -->
+            </div>
+            <div class="tweet-actions">
+              <button id="postTweet" class="btn btn-primary">
+                🐦 Post Tweet on Twitter
+              </button>
+              <button id="copyTweet" class="btn btn-secondary btn-small">
+                📋 Copy Tweet Text
+              </button>
+            </div>
+            <p class="tweet-info">
+              ✅ Mentions @RiseLabsHQ and @chainalphaai<br />
+              ✅ Includes game URL: https://www.spacedefender.xyz/<br />
+              ✅ Contains your unique verification code
+            </p>
+          </div>
+
+          <!-- Step 3: Submit Tweet URL -->
+          <div id="twitterStepSubmit" class="twitter-step hidden">
+            <h3>Step 3: Submit Tweet URL</h3>
+            <p>Copy your tweet URL and paste it below:</p>
+            <input
+              type="text"
+              id="tweetUrl"
+              placeholder="https://twitter.com/username/status/..."
+            />
+            <button id="verifyTweet" class="btn btn-primary">
+              Verify Tweet & Claim 1 SD
+            </button>
+          </div>
+
+          <!-- Already Verified -->
           <div id="twitterVerified" class="twitter-verified hidden">
             <p>✅ Twitter Verified: <span id="verifiedHandle"></span></p>
-            <p>🎉 5 SSD tokens claimed!</p>
+            <p>🎉 1 SD token claimed!</p>
+            <p>
+              <small>Verified on: <span id="verifiedDate"></span></small>
+            </p>
           </div>
-          <button id="closeTwitter" class="btn btn-secondary">Close</button>
+
+          <div id="twitterError" class="error-message hidden"></div>
+          <div id="twitterLoading" class="loading hidden">Verifying...</div>
+
+          <div class="panel-footer">
+            <button id="closeTwitter" class="btn btn-secondary">Close</button>
+            <button id="twitterSupport" class="btn btn-outline">
+              💬 Need Help?
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Faucet Panel -->
+      <div id="faucetPanel" class="panel overlay hidden">
+        <div class="panel-content">
+          <h2>🚰 Get Test Tokens</h2>
+          <p>Get free ETH tokens to play the game and earn SD rewards!</p>
+
+          <div class="faucet-links">
+            <h3>📍 ETH Token Faucets</h3>
+            <div class="faucet-grid">
+              <a
+                href="https://faucet.risechain.com/"
+                target="_blank"
+                class="faucet-btn"
+              >
+                🏠 Official Rise Testnet
+                <span class="faucet-desc">Primary testnet faucet</span>
+              </a>
+              <!-- <a
+                href="https://www.gas.zip/faucet/somnia"
+                target="_blank"
+                class="faucet-btn"
+              >
+                ⛽ Gas.zip Faucet
+                <span class="faucet-desc">Fast & reliable</span>
+              </a>
+              <a
+                href="https://faucet.trade/somnia-shannon-stt-faucet"
+                target="_blank"
+                class="faucet-btn"
+              >
+                💧 Faucet.trade
+                <span class="faucet-desc">Alternative source</span>
+              </a> -->
+            </div>
+          </div>
+
+          <div class="faucet-info">
+            <h3>ℹ️ How it Works</h3>
+            <ol>
+              <li>🔗 <strong>Connect your wallet</strong> to Rise testnet</li>
+              <li>🚰 <strong>Visit a faucet</strong> and request ETH tokens</li>
+              <li>🎮 <strong>Return to the game</strong> and start playing!</li>
+              <li>💰 <strong>Earn SD tokens</strong> by defeating aliens</li>
+            </ol>
+          </div>
+
+          <div class="faucet-network-info">
+            <h3>🌐 Rise Testnet Details</h3>
+            <div class="network-details">
+              <div class="network-item">
+                <strong>Network Name:</strong> RISE Testnet
+              </div>
+              <div class="network-item">
+                <strong>RPC URL:</strong> https://testnet.riselabs.xyz
+              </div>
+              <div class="network-item">
+                <strong>Chain ID:</strong> 11155931
+              </div>
+              <div class="network-item"><strong>Currency:</strong> ETH</div>
+            </div>
+          </div>
+
+          <div class="panel-footer">
+            <button id="closeFaucets" class="btn btn-secondary">Close</button>
+            <button id="addRiseNetwork" class="btn btn-primary">
+              🔗 Add Rise Network
+            </button>
+          </div>
         </div>
       </div>
 
@@ -356,7 +525,7 @@
           <div class="features-list">
             <div class="feature-item">
               <h3>🏆 Tournament System</h3>
-              <p>Weekly tournaments with massive SSD prize pools</p>
+              <p>Weekly tournaments with massive SD prize pools</p>
               <span class="eta">ETA: 2 weeks</span>
             </div>
             <div class="feature-item">
@@ -376,7 +545,7 @@
             </div>
             <div class="feature-item">
               <h3>🌊 Liquidity Mining</h3>
-              <p>Earn bonus SSD for providing liquidity</p>
+              <p>Earn bonus SD for providing liquidity</p>
               <span class="eta">ETA: 2 months</span>
             </div>
             <div class="feature-item">
@@ -395,18 +564,18 @@
           <h2>👑 Admin Panel</h2>
           <div class="admin-stats">
             <div class="stat-item">
-              <label>Contract SSD Balance:</label>
-              <span id="contractBalance">Loading...</span> SSD
+              <label>Contract SD Balance:</label>
+              <span id="contractBalance">Loading...</span> SD
             </div>
             <div class="stat-item">
-              <label>Your SSD Balance:</label>
-              <span id="adminSSDBalance">Loading...</span> SSD
+              <label>Your SD Balance:</label>
+              <span id="adminSSDBalance">Loading...</span> SD
             </div>
           </div>
 
           <div class="admin-actions">
             <h3>💰 Fund Contract</h3>
-            <p>Transfer SSD tokens to the contract so it can reward players:</p>
+            <p>Transfer SD tokens to the contract so it can reward players:</p>
             <div class="fund-section">
               <input
                 type="number"
@@ -420,7 +589,7 @@
             </div>
 
             <h3>💸 Withdraw from Contract</h3>
-            <p>Withdraw SSD tokens from the contract back to your wallet:</p>
+            <p>Withdraw SD tokens from the contract back to your wallet:</p>
             <div class="withdraw-section">
               <input
                 type="number"
@@ -429,7 +598,7 @@
                 min="1"
               />
               <button id="withdrawContract" class="btn btn-secondary">
-                Withdraw SSD
+                Withdraw SD
               </button>
             </div>
           </div>
@@ -505,6 +674,15 @@
     <audio id="backgroundMusic" loop>
       <source src="assets/audio/background.mp3" type="audio/mpeg" />
     </audio>
+    <audio id="waveMusic1" loop>
+      <source src="assets/audio/22-sec-wave.mp3" type="audio/mpeg" />
+    </audio>
+    <audio id="waveMusic2" loop>
+      <source src="assets/audio/28-sec-wave.mp3" type="audio/mpeg" />
+    </audio>
+    <audio id="waveMusic3" loop>
+      <source src="assets/audio/37-sec-wave.mp3" type="audio/mpeg" />
+    </audio>
     <audio id="shootSound">
       <source src="assets/audio/shoot.mp3" type="audio/mpeg" />
     </audio>
@@ -517,7 +695,96 @@
 
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/web3@1.7.0/dist/web3.min.js"></script>
+
+    <!-- Wagmi Core for fallback wallet connection -->
+    <script type="module">
+      import { createClient } from "https://esm.sh/viem@2.x";
+      import { createConfig } from "https://esm.sh/@wagmi/core@2.x";
+      import {
+        injected,
+        metaMask,
+        walletConnect,
+        coinbaseWallet,
+      } from "https://esm.sh/@wagmi/connectors@5.x";
+      import { mainnet, sepolia } from "https://esm.sh/viem@2.x/chains";
+
+      // Custom Rise chain configuration for Wagmi
+      const riseTestnet = {
+        id: 11155931,
+        name: "RISE Testnet",
+        nativeCurrency: {
+          decimals: 18,
+          name: "ETH",
+          symbol: "ETH",
+        },
+        rpcUrls: {
+          default: {
+            http: ["https://testnet.riselabs.xyz"],
+          },
+          public: {
+            http: ["https://testnet.riselabs.xyz"],
+          },
+        },
+        blockExplorers: {
+          default: {
+            name: "Shannon Explorer",
+            url: "https://explorer.testnet.riselabs.xyz",
+          },
+        },
+        testnet: true,
+      };
+
+      // Create basic connectors (WalletConnect requires project ID)
+      const connectors = [
+        injected(),
+        metaMask(),
+        coinbaseWallet({
+          appName: "Space Defender",
+          appLogoUrl: "https://spacedefender.xyz/favicon.svg",
+        }),
+      ];
+
+      // Add WalletConnect only if project ID is available
+      // Priority: window.WALLETCONNECT_PROJECT_ID > CONFIG.WALLETCONNECT.PROJECT_ID
+      // Get a project ID from: https://cloud.walletconnect.com/
+      const walletConnectProjectId =
+        window.WALLETCONNECT_PROJECT_ID ||
+        (typeof CONFIG !== "undefined"
+          ? CONFIG.WALLETCONNECT?.PROJECT_ID
+          : null);
+      if (walletConnectProjectId) {
+        connectors.push(
+          walletConnect({
+            projectId: walletConnectProjectId,
+            metadata: {
+              name: "Space Defender",
+              description: "Web3 Space Defense Game",
+              url: "https://spacedefender.xyz",
+              icons: ["https://spacedefender.xyz/favicon.svg"],
+            },
+          })
+        );
+      }
+
+      // Create Wagmi config
+      const wagmiConfig = createConfig({
+        chains: [somniaTestnet, mainnet, sepolia],
+        connectors,
+      });
+
+      // Make Wagmi config available globally
+      window.wagmiConfig = wagmiConfig;
+      window.riseChain = riseTestnet;
+
+      console.log("🎯 Wagmi Core initialized as fallback wallet connector");
+    </script>
+
     <script src="js/config.js"></script>
+    <script src="js/services/apiService.js"></script>
+    <!-- Load WagmiManager first, then HybridWeb3Manager -->
+    <script src="js/wagmiManager.js"></script>
+    <script src="js/hybridWeb3Manager.js"></script>
+    <!-- Keep original Web3Manager for compatibility -->
     <script src="js/web3Manager.js"></script>
     <script src="js/gameEngine.js"></script>
     <script src="js/entities.js"></script>

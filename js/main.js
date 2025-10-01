@@ -6,6 +6,7 @@ class GameApp {
     this.isInitialized = false;
     this.loadingProgress = 0;
     this.audioLoaded = false;
+    this.cachedHighScore = 0; // Cache high score for when HUD is shown
 
     this.init();
   }
@@ -30,7 +31,7 @@ class GameApp {
       this.setupEventListeners();
       this.updateLoadingProgress(85, "Finalizing UI...");
 
-      this.initializeUI();
+      await this.initializeUI();
       this.updateLoadingProgress(95, "Connecting to wallet...");
 
       // Check wallet connection status
@@ -184,6 +185,38 @@ class GameApp {
       this.showWalletDownloadOptions();
     });
 
+    // Advanced connection options
+    document
+      .getElementById("showAdvancedConnect")
+      ?.addEventListener("click", () => {
+        this.showAdvancedConnectOptions();
+      });
+
+    // Specific connection methods
+    document
+      .getElementById("connectMetaMask")
+      ?.addEventListener("click", () => {
+        this.connectSpecificWallet("metamask");
+      });
+
+    document
+      .getElementById("connectWalletConnect")
+      ?.addEventListener("click", () => {
+        this.connectSpecificWallet("walletconnect");
+      });
+
+    document
+      .getElementById("connectCoinbase")
+      ?.addEventListener("click", () => {
+        this.connectSpecificWallet("coinbase");
+      });
+
+    document
+      .getElementById("connectInjected")
+      ?.addEventListener("click", () => {
+        this.connectSpecificWallet("injected");
+      });
+
     // Back to connect (from download options)
     document.getElementById("backToConnect")?.addEventListener("click", () => {
       this.hideWalletDownloadOptions();
@@ -278,7 +311,7 @@ class GameApp {
       this.startTutorial();
     });
 
-    // SSD Shop event listeners
+    // SD Shop event listeners
     document.getElementById("openShop")?.addEventListener("click", () => {
       this.showSSDShop();
     });
@@ -296,8 +329,44 @@ class GameApp {
       this.hideTwitterPanel();
     });
 
-    document.getElementById("verifyTwitter")?.addEventListener("click", () => {
-      this.verifyTwitter();
+    // Faucet panel event listeners
+    document.getElementById("openFaucets")?.addEventListener("click", () => {
+      this.showFaucetPanel();
+    });
+
+    document.getElementById("closeFaucets")?.addEventListener("click", () => {
+      this.hideFaucetPanel();
+    });
+
+    document
+      .getElementById("addSomniaNetwork")
+      ?.addEventListener("click", () => {
+        this.addSomniaNetworkToWallet();
+      });
+
+    document.getElementById("generateCode")?.addEventListener("click", () => {
+      this.generateTwitterCode();
+    });
+
+    document.getElementById("copyTweet")?.addEventListener("click", () => {
+      this.copyTweetText();
+    });
+
+    document.getElementById("postTweet")?.addEventListener("click", () => {
+      this.openTwitterPost();
+    });
+
+    document.getElementById("verifyTweet")?.addEventListener("click", () => {
+      this.verifyTwitterTweet();
+    });
+
+    // Support contact event listeners
+    document.getElementById("contactSupport")?.addEventListener("click", () => {
+      this.openSupportContact();
+    });
+
+    document.getElementById("twitterSupport")?.addEventListener("click", () => {
+      this.openSupportContact();
     });
 
     // Upcoming features event listeners
@@ -368,7 +437,7 @@ class GameApp {
     }
   }
 
-  initializeUI() {
+  async initializeUI() {
     // Update level selection UI
     this.updateLevelSelection();
 
@@ -509,7 +578,8 @@ class GameApp {
   // Wallet Management
   async connectWallet() {
     try {
-      const success = await web3Manager.connectWallet();
+      const manager = this.getActiveWeb3Manager();
+      const success = await manager.connectWallet();
       if (success) {
         this.showGameMenu();
       }
@@ -522,9 +592,74 @@ class GameApp {
     }
   }
 
+  async connectSpecificWallet(method) {
+    console.log(`🔗 Attempting connection with ${method}...`);
+
+    try {
+      const manager = this.getActiveWeb3Manager();
+      let success = false;
+
+      // Try the hybrid manager first if available
+      if (
+        manager.connectWagmi &&
+        (method === "walletconnect" ||
+          method === "coinbase" ||
+          method === "injected")
+      ) {
+        success = await manager.connectWagmi(method);
+      } else if (manager.connectMetaMask && method === "metamask") {
+        success = await manager.connectMetaMask();
+      } else {
+        // Fallback to generic connect
+        success = await manager.connectWallet(method);
+      }
+
+      if (success) {
+        console.log(`✅ ${method} connected successfully`);
+        this.showNotification(`${method} connected successfully!`, "success");
+        this.hideAdvancedConnectOptions();
+        this.showGameMenu();
+      } else {
+        console.warn(`⚠️ ${method} connection failed`);
+        this.showNotification(`Failed to connect with ${method}`, "error");
+      }
+    } catch (error) {
+      console.error(`❌ ${method} connection error:`, error);
+      this.showNotification(
+        `${method} connection error: ${error.message}`,
+        "error"
+      );
+    }
+  }
+
+  showAdvancedConnectOptions() {
+    const advancedOptions = document.getElementById("advancedConnectOptions");
+    const connectWallet = document.getElementById("connectWallet");
+    const showAdvanced = document.getElementById("showAdvancedConnect");
+
+    if (advancedOptions && connectWallet && showAdvanced) {
+      advancedOptions.classList.remove("hidden");
+      connectWallet.classList.add("hidden");
+      showAdvanced.classList.add("hidden");
+    }
+  }
+
+  hideAdvancedConnectOptions() {
+    const advancedOptions = document.getElementById("advancedConnectOptions");
+    const connectWallet = document.getElementById("connectWallet");
+    const showAdvanced = document.getElementById("showAdvanced");
+
+    if (advancedOptions && connectWallet && showAdvanced) {
+      advancedOptions.classList.add("hidden");
+      connectWallet.classList.remove("hidden");
+      showAdvanced.classList.remove("hidden");
+    }
+  }
+
   async disconnectWallet() {
     try {
-      await web3Manager.disconnectWallet();
+      const manager = this.getActiveWeb3Manager();
+      await manager.disconnectWallet();
       // Stay on wallet panel to show disconnected state
       this.showWalletPanel();
     } catch (error) {
@@ -537,15 +672,24 @@ class GameApp {
   }
 
   showWalletDownloadOptions() {
-    web3Manager.showWalletDownloadOptions();
+    const manager = this.getActiveWeb3Manager();
+    if (manager.showWalletDownloadOptions) {
+      manager.showWalletDownloadOptions();
+    }
   }
 
   hideWalletDownloadOptions() {
-    web3Manager.hideWalletDownloadOptions();
+    const manager = this.getActiveWeb3Manager();
+    if (manager.hideWalletDownloadOptions) {
+      manager.hideWalletDownloadOptions();
+    }
   }
 
   downloadWallet(walletType) {
-    web3Manager.redirectToWalletDownload(walletType);
+    const manager = this.getActiveWeb3Manager();
+    if (manager.redirectToWalletDownload) {
+      manager.redirectToWalletDownload(walletType);
+    }
   }
 
   toggleSomniaDropdown() {
@@ -558,12 +702,48 @@ class GameApp {
   async refreshConnection() {
     console.log("🔄 Manually refreshing connection...");
     try {
-      // Re-check wallet connection status
-      await this.checkWalletConnection();
+      // Show immediate feedback
+      this.showNotification("🔄 Refreshing connection...", "info", 1000);
+
+      // Get the active manager and force a network recheck
+      const manager = this.getActiveWeb3Manager();
+
+      // Force a fresh network verification
+      if (manager.verifyNetworkConnectionWithFallback) {
+        console.log("🌐 Forcing fresh network verification...");
+        const networkResult =
+          await manager.verifyNetworkConnectionWithFallback();
+
+        if (networkResult.success) {
+          console.log("✅ Manual network refresh succeeded!");
+          this.showNotification("✅ Network connection verified!", "success");
+
+          // Update the UI state
+          if (manager.isConnected) {
+            manager.updateWalletUI();
+            this.onWalletConnected(manager.account);
+          }
+        } else {
+          console.warn(
+            "❌ Manual network refresh failed:",
+            networkResult.error
+          );
+          this.showNotification(
+            `❌ ${
+              networkResult.wrongNetwork
+                ? "Wrong network detected"
+                : "Network verification failed"
+            }`,
+            "error"
+          );
+        }
+      } else {
+        // Fallback to old method
+        await this.checkWalletConnection();
+      }
 
       // Show success message
-      console.log("✅ Connection refreshed successfully");
-      this.showNotification("🔄 Connection refreshed successfully", "success");
+      console.log("✅ Connection refresh completed");
     } catch (error) {
       console.error("Failed to refresh connection:", error);
       this.showNotification(
@@ -576,35 +756,95 @@ class GameApp {
   async checkWalletConnection() {
     console.log("🔍 Checking wallet connection status...");
 
+    // Use hybrid manager if available, otherwise fallback to original
+    const manager = this.getActiveWeb3Manager();
+    console.log("🔧 Using manager:", manager.constructor.name);
+
+    if (manager.getConnectionInfo) {
+      console.log("📊 Connection info:", manager.getConnectionInfo());
+    }
+
+    // Show checking status to user
+    this.showNotification("🔍 Verifying network connection...", "info", 1000);
+
     // Refresh the Web3 connection state
-    await web3Manager.refreshConnection();
+    await manager.refreshConnection();
 
     // Check if we can actually play the game
-    if (web3Manager.canPlayGame()) {
-      this.onWalletConnected(web3Manager.account);
+    if (manager.canPlayGame()) {
+      this.onWalletConnected(manager.account);
     } else if (
-      web3Manager.isConnected &&
-      web3Manager.networkId !== CONFIG.NETWORK.chainId
+      manager.isConnected &&
+      manager.networkId !== CONFIG.NETWORK.chainId
     ) {
-      // Connected but wrong network
-      console.warn(
-        "⚠️ Connected to wrong network:",
-        web3Manager.networkId,
-        CONFIG.NETWORK.chainId
-      );
-      this.showWalletPanel(); // Stay on wallet panel with network warning
+      // Connected but wrong network - be more specific about the issue
+      console.warn("⚠️ Connected to wrong network");
+      const currentChainId = manager.networkId;
+      const expectedChainId = CONFIG.NETWORK.chainId;
+
+      // Check if it's likely a timing issue (networkId is null or undefined)
+      if (!currentChainId || currentChainId === "0x" || currentChainId === "") {
+        console.log("📡 Network ID appears unresolved, may be timing issue");
+        this.showNotification(
+          "🔄 Network detection in progress...",
+          "warning",
+          2000
+        );
+
+        // Schedule a recheck
+        setTimeout(() => {
+          this.checkWalletConnection();
+        }, 1500);
+      } else {
+        console.log(
+          `❌ Definite wrong network: ${currentChainId} vs ${expectedChainId}`
+        );
+        this.showWalletPanel(); // Stay on wallet panel with network warning
+      }
     } else {
       // Not connected or other issues
       this.onWalletDisconnected();
     }
   }
 
+  // Helper method to get the active Web3 manager
+  getActiveWeb3Manager() {
+    // Try hybrid manager first
+    if (
+      typeof hybridWeb3Manager !== "undefined" &&
+      hybridWeb3Manager.primaryProvider
+    ) {
+      console.log("🔗 Using HybridWeb3Manager");
+      return hybridWeb3Manager;
+    }
+    // Fallback to original web3Manager
+    else if (typeof web3Manager !== "undefined") {
+      console.log("🔗 Using fallback Web3Manager");
+      return web3Manager;
+    }
+    // If neither is available, show helpful error
+    else {
+      console.error("❌ No Web3 manager available", {
+        hybridWeb3Manager: typeof hybridWeb3Manager,
+        web3Manager: typeof web3Manager,
+        ethereum: typeof window.ethereum,
+        wagmiConfig: typeof window.wagmiConfig,
+      });
+      this.showNotification(
+        "Web3 connection system not available. Please refresh the page.",
+        "error",
+        5000
+      );
+      throw new Error("No Web3 manager available");
+    }
+  }
+
   async onWalletConnected(account) {
     console.log("✅ Wallet connected:", account);
-    this.updateHighScore();
+    await this.updateHighScore(); // Load high score from backend
     this.showGameMenu();
 
-    // Initialize SSD balance in HUD
+    // Initialize SD balance in HUD
     this.updateHUDSSDBalance();
 
     // Check if user is contract owner and show/hide admin button
@@ -645,6 +885,17 @@ class GameApp {
     this.hideAllPanels();
     document.getElementById("web3Panel").classList.remove("hidden");
 
+    // Update wallet UI to show proper buttons
+    try {
+      const manager = this.getActiveWeb3Manager();
+      if (manager && manager.updateWalletUI) {
+        console.log("🔄 Updating wallet UI from showWalletPanel");
+        manager.updateWalletUI();
+      }
+    } catch (error) {
+      console.warn("Failed to update wallet UI:", error);
+    }
+
     // Check if tutorial should be shown for new users
     this.checkTutorialForNewUsers();
   }
@@ -670,17 +921,28 @@ class GameApp {
     }
   }
 
-  showGameMenu() {
+  async showGameMenu() {
     this.currentState = GAME_STATES.MENU;
     this.hideAllPanels();
     document.getElementById("gameMenu").classList.remove("hidden");
     this.updateLevelSelection();
+
+    // Update high score when showing game menu (ensures it's always current)
+    await this.updateHighScore();
   }
 
-  showGameUI() {
+  async showGameUI() {
     this.currentState = GAME_STATES.PLAYING;
     this.hideAllPanels();
     document.getElementById("gameUI").classList.remove("hidden");
+
+    // Immediately update HUD with cached high score (fast)
+    if (this.cachedHighScore > 0) {
+      this.updateHighScoreElements(this.cachedHighScore);
+    }
+
+    // Also fetch fresh high score from backend (ensures accuracy)
+    await this.updateHighScore();
   }
 
   hideAllPanels() {
@@ -694,6 +956,7 @@ class GameApp {
       "loadingScreen",
       "ssdShop",
       "twitterPanel",
+      "faucetPanel",
       "upcomingFeatures",
       "adminPanel",
       "tutorialPanel",
@@ -746,21 +1009,41 @@ class GameApp {
   }
 
   // Game Control
-  startGame() {
+  async startGame() {
     if (!this.isInitialized) {
       console.warn("Game not fully initialized yet");
       return;
     }
 
-    // Check if we can actually play the game (proper network and connection)
-    if (!web3Manager.canPlayGame()) {
-      console.warn("⚠️ Cannot start game: Wrong network or not connected");
-      alert("Please connect to the Somnia Testnet to play the game!");
-      this.showWalletPanel();
-      return;
+    // Enhanced game start check with network verification
+    const canPlay = web3Manager.canPlayGame();
+
+    if (!canPlay) {
+      console.warn("⚠️ Initial game check failed, verifying network...");
+
+      // Try to verify network connection one more time
+      try {
+        const networkVerified = await web3Manager.verifyNetworkConnection(2);
+        if (networkVerified && web3Manager.canPlayGame()) {
+          console.log("✅ Network verified on retry, proceeding with game");
+        } else {
+          console.warn("⚠️ Cannot start game: Wrong network or not connected");
+          alert("Please connect to the Somnia Testnet to play the game!");
+          this.showWalletPanel();
+          return;
+        }
+      } catch (error) {
+        console.error("Network verification failed:", error);
+        alert("Please connect to the Somnia Testnet to play the game!");
+        this.showWalletPanel();
+        return;
+      }
     }
 
-    // Reset session SSD counter
+    // Ensure we have the latest high score before starting
+    await this.updateHighScore();
+
+    // Reset session SD counter
     this.updateSessionSSD(0);
 
     this.showGameUI();
@@ -769,7 +1052,7 @@ class GameApp {
   }
 
   restartGame() {
-    // Reset session SSD counter
+    // Reset session SD counter
     this.updateSessionSSD(0);
 
     gameEngine.startGame(this.selectedLevel);
@@ -802,12 +1085,18 @@ class GameApp {
       '<div class="loading">Loading leaderboard...</div>';
 
     try {
-      const scores = await web3Manager.getLeaderboard();
-      this.renderLeaderboard(scores);
+      const result = await apiService.getLeaderboardCached("normal", 100);
+      this.renderLeaderboard(result.leaderboard || []);
     } catch (error) {
       console.error("Failed to load leaderboard:", error);
       leaderboardList.innerHTML =
-        '<div class="error">Failed to load leaderboard</div>';
+        '<div class="error">Failed to load leaderboard. Using cached data...</div>';
+
+      // Try to get cached data as fallback
+      const cached = apiService.getCachedData("leaderboard_normal_100");
+      if (cached && cached.leaderboard) {
+        this.renderLeaderboard(cached.leaderboard);
+      }
     }
   }
 
@@ -818,7 +1107,7 @@ class GameApp {
   renderLeaderboard(scores) {
     const leaderboardList = document.getElementById("leaderboardList");
 
-    if (scores.length === 0) {
+    if (!scores || scores.length === 0) {
       leaderboardList.innerHTML =
         '<div class="no-scores">No scores yet. Be the first!</div>';
       return;
@@ -837,12 +1126,24 @@ class GameApp {
                         <div class="address">${UTILS.formatAddress(
                           score.address
                         )}</div>
-                        <div class="level">Level ${score.level}</div>
+                        <div class="games">${score.totalGames} games</div>
+                        ${
+                          score.twitterHandle
+                            ? `<div class="twitter">@${score.twitterHandle}</div>`
+                            : ""
+                        }
                     </div>
-                    <div class="score">${UTILS.formatScore(score.score)}</div>
-                    <div class="date">${this.formatTimestamp(
-                      score.timestamp
+                    <div class="score">${UTILS.formatScore(
+                      score.highScore
                     )}</div>
+                    <div class="stats">
+                        <div class="aliens">${
+                          score.totalAliensKilled
+                        } aliens</div>
+                        <div class="date">${this.formatTimestamp(
+                          score.lastPlayed
+                        )}</div>
+                    </div>
                 </div>
             `;
     });
@@ -863,8 +1164,12 @@ class GameApp {
 
       if (success) {
         saveBtn.textContent = "Saved! ✅";
+        // Hide the dialog after successful save and reset button
         setTimeout(() => {
           document.getElementById("newHighScore").classList.add("hidden");
+          // Reset button for next time
+          saveBtn.textContent = originalText;
+          saveBtn.disabled = false;
         }, 2000);
       } else {
         saveBtn.textContent = "Failed ❌";
@@ -883,12 +1188,49 @@ class GameApp {
     }
   }
 
-  updateHighScore() {
-    const highScore = web3Manager.getHighScore();
+  async updateHighScore() {
+    // Get high score from backend (more reliable than local storage)
+    const highScore = await web3Manager.getHighScoreFromBackend();
+
+    // Cache the high score value
+    this.cachedHighScore = highScore;
+
     const highScoreElements = document.querySelectorAll("#highScore");
 
+    console.log("🎯 Updating high score:", {
+      highScore,
+      cached: this.cachedHighScore,
+      elementsFound: highScoreElements.length,
+      walletConnected: web3Manager.isConnected,
+      account: web3Manager.account,
+      gameUIVisible: !document
+        .getElementById("gameUI")
+        .classList.contains("hidden"),
+    });
+
+    // Update all high score elements immediately
+    this.updateHighScoreElements(highScore);
+
+    // Force update even if elements weren't found initially (timing issue)
+    if (highScoreElements.length === 0) {
+      console.log("🎯 No elements found, scheduling retry...");
+      setTimeout(() => {
+        this.updateHighScoreElements(this.cachedHighScore);
+      }, 1000);
+    }
+  }
+
+  // Helper method to update high score elements
+  updateHighScoreElements(highScore) {
+    const highScoreElements = document.querySelectorAll("#highScore");
     highScoreElements.forEach((element) => {
       element.textContent = UTILS.formatScore(highScore);
+      console.log(
+        "🎯 GameApp updated element:",
+        element,
+        "to:",
+        UTILS.formatScore(highScore)
+      );
     });
   }
 
@@ -960,7 +1302,7 @@ class GameApp {
         icon: "💰",
         title: "Web3 Integration",
         description:
-          "Connect your wallet to earn SSD tokens and save high scores on Somnia blockchain",
+          "Connect your wallet to earn SD tokens and save high scores on Somnia blockchain",
         visual: this.createWeb3Demo(),
       },
     ];
@@ -1119,10 +1461,10 @@ class GameApp {
       <div class="web3-demo">
         <div class="wallet-icon">🔗</div>
         <div class="blockchain-benefits">
-          <div class="benefit-item">💰 Earn SSD</div>
+          <div class="benefit-item">💰 Earn SD</div>
           <div class="benefit-item">🏆 Save Scores</div>
           <div class="benefit-item">🛍️ Shop Items</div>
-          <div class="benefit-item">🐦 Verify Twitter</div>
+          <div class="benefit-item">🐦 Verify Twitter (1 SD)</div>
         </div>
       </div>
     `;
@@ -1130,7 +1472,21 @@ class GameApp {
 
   // Global Event Handlers
   handleGlobalKeyDown(e) {
-    // Only handle global shortcuts when not in game
+    // Handle canvas restoration shortcut globally (F5 key as alternative to Ctrl+R)
+    if (e.code === "F5") {
+      e.preventDefault();
+      this.restoreCanvas();
+      return;
+    }
+
+    // Handle performance mode toggle (F3 key)
+    if (e.code === "F3") {
+      e.preventDefault();
+      this.togglePerformanceMode();
+      return;
+    }
+
+    // Only handle other global shortcuts when not in game
     if (this.currentState === GAME_STATES.PLAYING) return;
 
     switch (e.code) {
@@ -1208,10 +1564,10 @@ class GameApp {
     }, duration);
   }
 
-  // 🎉 SSD REWARD NOTIFICATION SYSTEM
+  // 🎉 SD REWARD NOTIFICATION SYSTEM
 
   showSSDReward(ssdAmount, aliensKilled = 0, source = "Gameplay") {
-    // Create animated SSD reward notification
+    // Create animated SD reward notification
     const rewardDiv = document.createElement("div");
     rewardDiv.className = "ssd-reward-popup";
 
@@ -1220,15 +1576,15 @@ class GameApp {
         <div class="reward-icon">🐦</div>
         <div class="reward-text">
           <div class="reward-title">Twitter Verified!</div>
-          <div class="reward-amount">+${ssdAmount} SSD</div>
+          <div class="reward-amount">+${ssdAmount} SD</div>
         </div>
       `;
     } else {
       rewardDiv.innerHTML = `
         <div class="reward-icon">💰</div>
         <div class="reward-text">
-          <div class="reward-title">SSD Earned!</div>
-          <div class="reward-amount">+${ssdAmount} SSD</div>
+          <div class="reward-title">SD Earned!</div>
+          <div class="reward-amount">+${ssdAmount} SD</div>
           <div class="reward-details">${aliensKilled} aliens eliminated</div>
         </div>
       `;
@@ -1252,14 +1608,10 @@ class GameApp {
     }, 4000);
 
     // Also show a regular notification
-    this.showNotification(
-      `🎉 Earned ${ssdAmount} SSD tokens!`,
-      "success",
-      2000
-    );
+    this.showNotification(`🎉 Earned ${ssdAmount} SD tokens!`, "success", 2000);
   }
 
-  // Update SSD balance in HUD
+  // Update SD balance in HUD
   async updateHUDSSDBalance() {
     try {
       const hudBalance = document.getElementById("hudSSDBalance");
@@ -1269,13 +1621,13 @@ class GameApp {
       const balance = parseFloat(stats.balance).toFixed(2);
       hudBalance.textContent = balance;
     } catch (error) {
-      console.error("Failed to update HUD SSD balance:", error);
+      console.error("Failed to update HUD SD balance:", error);
       const hudBalance = document.getElementById("hudSSDBalance");
       if (hudBalance) hudBalance.textContent = "0";
     }
   }
 
-  // Update session SSD counter in HUD
+  // Update session SD counter in HUD
   updateSessionSSD(amount) {
     const sessionSSDElement = document.getElementById("sessionSSD");
     if (sessionSSDElement) {
@@ -1299,7 +1651,7 @@ class GameApp {
     return new Date(timestampMs).toLocaleDateString();
   }
 
-  // Refresh SSD balances in UI
+  // Refresh SD balances in UI
   async refreshSSDBalances() {
     try {
       // Update HUD balance
@@ -1317,9 +1669,9 @@ class GameApp {
         await this.loadAdminData();
       }
 
-      console.log("💰 SSD balances refreshed");
+      console.log("💰 SD balances refreshed");
     } catch (error) {
-      console.error("Failed to refresh SSD balances:", error);
+      console.error("Failed to refresh SD balances:", error);
     }
   }
 
@@ -1336,7 +1688,72 @@ class GameApp {
     console.log("🐛 Debug mode disabled");
   }
 
-  // 🛍️ SSD SHOP FUNCTIONALITY
+  // Performance Methods
+  togglePerformanceMode() {
+    CONFIG.PERFORMANCE.FORCE_PERFORMANCE_MODE =
+      !CONFIG.PERFORMANCE.FORCE_PERFORMANCE_MODE;
+
+    if (typeof gameEngine !== "undefined") {
+      gameEngine.performanceMode = CONFIG.PERFORMANCE.FORCE_PERFORMANCE_MODE;
+
+      if (CONFIG.PERFORMANCE.FORCE_PERFORMANCE_MODE) {
+        gameEngine.enablePerformanceOptimizations();
+        console.log(
+          "🚀 Performance mode enabled - optimized for low-end hardware"
+        );
+        this.showNotification("🚀 Performance mode enabled", "success");
+      } else {
+        console.log(
+          "⚡ Performance mode disabled - full visual effects restored"
+        );
+        this.showNotification("⚡ Performance mode disabled", "info");
+      }
+    }
+
+    return CONFIG.PERFORMANCE.FORCE_PERFORMANCE_MODE;
+  }
+
+  enablePerformanceMode() {
+    CONFIG.PERFORMANCE.FORCE_PERFORMANCE_MODE = true;
+    if (typeof gameEngine !== "undefined") {
+      gameEngine.performanceMode = true;
+      gameEngine.enablePerformanceOptimizations();
+    }
+    console.log("🚀 Performance mode enabled manually");
+    this.showNotification(
+      "🚀 Performance mode enabled for low-end hardware",
+      "success",
+      4000
+    );
+  }
+
+  // 🔧 Canvas Recovery Methods
+  restoreCanvas() {
+    console.log("🔧 Manual canvas restoration triggered from main app");
+
+    if (
+      typeof gameEngine !== "undefined" &&
+      gameEngine.restoreCanvasVisibility
+    ) {
+      const success = gameEngine.restoreCanvasVisibility();
+      if (success) {
+        this.showNotification(
+          "🔧 Canvas visibility restored!",
+          "success",
+          2000
+        );
+      } else {
+        this.showNotification("❌ Failed to restore canvas", "error", 3000);
+      }
+      return success;
+    } else {
+      console.error("Game engine not available for canvas restoration");
+      this.showNotification("❌ Game engine not available", "error", 3000);
+      return false;
+    }
+  }
+
+  // 🛍️ SD SHOP FUNCTIONALITY
 
   showSSDShop() {
     this.hideAllPanels();
@@ -1355,7 +1772,7 @@ class GameApp {
     const ssdSpent = document.getElementById("ssdSpent");
 
     try {
-      // Update SSD balance
+      // Update SD balance
       const stats = await web3Manager.getSSDStats();
       ssdBalance.textContent = stats.balance;
       ssdEarned.textContent = stats.earned;
@@ -1370,7 +1787,7 @@ class GameApp {
         itemDiv.className = "shop-item";
         itemDiv.innerHTML = `
           <h3>${item.name}</h3>
-          <div class="price">${item.price} SSD</div>
+          <div class="price">${item.price} SD</div>
           <div class="duration">${
             item.duration > 0
               ? `Duration: ${Math.round(item.duration / 60)} minutes`
@@ -1383,7 +1800,7 @@ class GameApp {
         shopItemsContainer.appendChild(itemDiv);
       });
     } catch (error) {
-      console.error("Failed to load SSD shop:", error);
+      console.error("Failed to load SD shop:", error);
       shopItemsContainer.innerHTML =
         '<div class="loading">Failed to load shop items</div>';
     }
@@ -1422,7 +1839,7 @@ class GameApp {
       <div class="reward-text">
         <div class="reward-title">Item Purchased!</div>
         <div class="reward-amount">${itemName}</div>
-        <div class="reward-details">-${itemPrice} SSD</div>
+        <div class="reward-details">-${itemPrice} SD</div>
       </div>
     `;
 
@@ -1446,6 +1863,31 @@ class GameApp {
     this.showNotification(`🛍️ Purchased ${itemName}!`, "success");
   }
 
+  // Update game availability based on current connection state
+  updateGameAvailability() {
+    console.log("🔄 Updating game availability");
+    const canPlay = web3Manager.canPlayGame();
+
+    // Update UI elements that depend on network state
+    const playButtons = document.querySelectorAll(
+      ".play-button, .start-game-btn"
+    );
+    playButtons.forEach((button) => {
+      if (canPlay) {
+        button.disabled = false;
+        button.style.opacity = "1";
+        button.style.cursor = "pointer";
+      } else {
+        button.disabled = true;
+        button.style.opacity = "0.5";
+        button.style.cursor = "not-allowed";
+      }
+    });
+
+    // Update wallet status display
+    web3Manager.updateWalletUI();
+  }
+
   // 🐦 TWITTER VERIFICATION FUNCTIONALITY
 
   showTwitterPanel() {
@@ -1460,47 +1902,322 @@ class GameApp {
 
   async checkTwitterStatus() {
     try {
-      const isVerified = await web3Manager.isTwitterVerified();
-      const twitterForm = document.getElementById("twitterForm");
-      const twitterVerified = document.getElementById("twitterVerified");
-      const verifiedHandle = document.getElementById("verifiedHandle");
+      if (!web3Manager.account) {
+        this.showNotification("Please connect your wallet first", "warning");
+        return;
+      }
 
-      if (isVerified) {
-        const handle = await web3Manager.getTwitterHandle();
-        twitterForm.classList.add("hidden");
-        twitterVerified.classList.remove("hidden");
-        verifiedHandle.textContent = handle;
+      const response = await fetch(
+        `${CONFIG.API.BASE_URL}/twitter/status/${web3Manager.account}`
+      );
+      const data = await response.json();
+
+      if (data.isVerified) {
+        this.showTwitterVerified(data.twitterHandle, data.verifiedAt);
       } else {
-        twitterForm.classList.remove("hidden");
-        twitterVerified.classList.add("hidden");
+        this.showTwitterStepGenerate();
       }
     } catch (error) {
       console.error("Failed to check Twitter status:", error);
+      this.showTwitterStepGenerate();
     }
   }
 
-  async verifyTwitter() {
-    const twitterHandle = document.getElementById("twitterHandle").value.trim();
+  showTwitterStepGenerate() {
+    const stepGenerate = document.getElementById("twitterStepGenerate");
+    const stepTweet = document.getElementById("twitterStepTweet");
+    const stepSubmit = document.getElementById("twitterStepSubmit");
+    const verified = document.getElementById("twitterVerified");
 
-    if (!twitterHandle) {
-      this.showNotification("Please enter your Twitter handle", "warning");
+    if (!stepGenerate) {
+      console.error("Twitter UI elements not found - HTML not deployed yet");
+      this.showNotification(
+        "Twitter verification UI not available. Please refresh the page.",
+        "error"
+      );
       return;
     }
 
-    // Remove @ if user included it
-    const cleanHandle = twitterHandle.replace("@", "");
+    stepGenerate.classList.remove("hidden");
+    stepTweet?.classList.add("hidden");
+    stepSubmit?.classList.add("hidden");
+    verified?.classList.add("hidden");
+    this.hideTwitterMessages();
+  }
 
+  showTwitterStepTweet(verificationCode, requiredTweet, tweetUrl) {
+    document.getElementById("twitterStepGenerate").classList.add("hidden");
+    document.getElementById("twitterStepTweet").classList.remove("hidden");
+    document.getElementById("twitterStepSubmit").classList.remove("hidden");
+    document.getElementById("twitterVerified").classList.add("hidden");
+
+    // Store tweet text and URL for copying and posting
+    this.currentTweetText = requiredTweet;
+    this.currentTweetUrl = tweetUrl;
+
+    document.getElementById("tweetTemplate").innerHTML = `
+      <div style="font-size: 14px; line-height: 1.6; white-space: pre-line;">
+${requiredTweet}
+      </div>
+    `;
+
+    this.hideTwitterMessages();
+  }
+
+  showTwitterVerified(handle, verifiedAt) {
+    document.getElementById("twitterStepGenerate").classList.add("hidden");
+    document.getElementById("twitterStepTweet").classList.add("hidden");
+    document.getElementById("twitterStepSubmit").classList.add("hidden");
+    document.getElementById("twitterVerified").classList.remove("hidden");
+
+    document.getElementById("verifiedHandle").textContent = `@${handle}`;
+    if (verifiedAt) {
+      document.getElementById("verifiedDate").textContent = new Date(
+        verifiedAt
+      ).toLocaleDateString();
+    }
+
+    this.hideTwitterMessages();
+  }
+
+  hideTwitterMessages() {
+    const errorEl = document.getElementById("twitterError");
+    const loadingEl = document.getElementById("twitterLoading");
+
+    errorEl?.classList.add("hidden");
+    loadingEl?.classList.add("hidden");
+  }
+
+  showTwitterError(message) {
+    document.getElementById("twitterError").textContent = message;
+    document.getElementById("twitterError").classList.remove("hidden");
+    document.getElementById("twitterLoading").classList.add("hidden");
+  }
+
+  showTwitterLoading() {
+    document.getElementById("twitterLoading").classList.remove("hidden");
+    document.getElementById("twitterError").classList.add("hidden");
+  }
+
+  async generateTwitterCode() {
     try {
-      const success = await web3Manager.verifyTwitter(cleanHandle);
-      if (success) {
-        this.showNotification("Twitter verified! 5 SSD claimed!", "success");
-        this.checkTwitterStatus(); // Refresh status
+      if (!web3Manager.account) {
+        this.showNotification("Please connect your wallet first", "warning");
+        return;
+      }
+
+      const twitterHandle = document
+        .getElementById("twitterHandle")
+        .value.trim();
+      if (!twitterHandle) {
+        this.showTwitterError("Please enter your Twitter handle");
+        return;
+      }
+
+      this.showTwitterLoading();
+
+      console.log("🐦 Generating Twitter verification code...");
+      console.log("API URL:", `${CONFIG.API.BASE_URL}/twitter/generate-code`);
+      console.log("Wallet Address:", web3Manager.account);
+
+      const response = await fetch(
+        `${CONFIG.API.BASE_URL}/twitter/generate-code`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            walletAddress: web3Manager.account,
+          }),
+        }
+      );
+
+      console.log("📡 Response status:", response.status);
+      console.log("📡 Response headers:", response.headers);
+
+      const data = await response.json();
+
+      if (data.success) {
+        this.showTwitterStepTweet(
+          data.verificationCode,
+          data.requiredTweet,
+          data.tweetUrl
+        );
       } else {
-        this.showNotification("Twitter verification failed", "error");
+        this.showTwitterError(
+          data.error || "Failed to generate verification code"
+        );
       }
     } catch (error) {
-      console.error("Failed to verify Twitter:", error);
-      this.showNotification("Verification failed: " + error.message, "error");
+      console.error("Failed to generate code:", error);
+      console.error("Error details:", {
+        message: error.message,
+        stack: error.stack,
+        name: error.name,
+      });
+      this.showTwitterError(
+        `Failed to generate verification code: ${error.message}`
+      );
+    }
+  }
+
+  openTwitterPost() {
+    if (this.currentTweetUrl) {
+      window.open(this.currentTweetUrl, "_blank");
+      this.showNotification(
+        "Opening Twitter to post your verification tweet!",
+        "info"
+      );
+    } else {
+      this.showNotification("Tweet URL not available", "error");
+    }
+  }
+
+  openSupportContact() {
+    // Open the @chainalphaai Twitter profile where users can click DM
+    const supportUrl = "https://x.com/chainalphaai";
+    window.open(supportUrl, "_blank");
+    this.showNotification(
+      "Opening @chainalphaai Twitter profile. Click 'Message' to send a DM for support!",
+      "info"
+    );
+  }
+
+  copyTweetText() {
+    if (this.currentTweetText) {
+      navigator.clipboard
+        .writeText(this.currentTweetText)
+        .then(() => {
+          this.showNotification("Tweet text copied to clipboard!", "success");
+        })
+        .catch(() => {
+          // Fallback for older browsers
+          const textArea = document.createElement("textarea");
+          textArea.value = this.currentTweetText;
+          document.body.appendChild(textArea);
+          textArea.select();
+          document.execCommand("copy");
+          document.body.removeChild(textArea);
+          this.showNotification("Tweet text copied to clipboard!", "success");
+        });
+    }
+  }
+
+  async verifyTwitterTweet() {
+    try {
+      if (!web3Manager.account) {
+        this.showNotification("Please connect your wallet first", "warning");
+        return;
+      }
+
+      const tweetUrl = document.getElementById("tweetUrl").value.trim();
+      const twitterHandle = document
+        .getElementById("twitterHandle")
+        .value.trim();
+
+      if (!tweetUrl) {
+        this.showTwitterError("Please enter your tweet URL");
+        return;
+      }
+
+      if (!twitterHandle) {
+        this.showTwitterError("Please enter your Twitter handle");
+        return;
+      }
+
+      this.showTwitterLoading();
+
+      const response = await fetch(`${CONFIG.API.BASE_URL}/twitter/verify`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          walletAddress: web3Manager.account,
+          tweetUrl: tweetUrl,
+          twitterHandle: twitterHandle,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        this.showNotification(
+          "Twitter verified! 1 SD token credited to your account!",
+          "success"
+        );
+        this.showTwitterVerified(
+          data.player.twitterHandle,
+          data.verification.verifiedAt
+        );
+
+        // Refresh SD balance
+        if (this.refreshSSDBalances) {
+          this.refreshSSDBalances();
+        }
+      } else {
+        this.showTwitterError(data.error || "Verification failed");
+      }
+    } catch (error) {
+      console.error("Failed to verify tweet:", error);
+      this.showTwitterError("Failed to verify tweet. Please try again.");
+    }
+  }
+
+  // 🚰 FAUCET PANEL FUNCTIONALITY
+
+  showFaucetPanel() {
+    this.hideAllPanels();
+    document.getElementById("faucetPanel").classList.remove("hidden");
+  }
+
+  hideFaucetPanel() {
+    this.showGameMenu();
+  }
+
+  async addSomniaNetworkToWallet() {
+    try {
+      if (!window.ethereum) {
+        this.showNotification(
+          "MetaMask or compatible wallet required",
+          "error"
+        );
+        return;
+      }
+
+      // Somnia testnet network configuration
+      const somniaNetwork = {
+        chainId: "0xc488", // 50312 in hex
+        chainName: "Somnia Testnet",
+        rpcUrls: ["https://dream-rpc.somnia.network"],
+        nativeCurrency: {
+          name: "STT",
+          symbol: "STT",
+          decimals: 18,
+        },
+        blockExplorerUrls: ["https://shannon-explorer.somnia.network/"],
+      };
+
+      await window.ethereum.request({
+        method: "wallet_addEthereumChain",
+        params: [somniaNetwork],
+      });
+
+      this.showNotification(
+        "✅ Somnia network added to your wallet!",
+        "success"
+      );
+    } catch (error) {
+      console.error("Failed to add Somnia network:", error);
+      if (error.code === 4001) {
+        this.showNotification("Network addition was cancelled", "warning");
+      } else {
+        this.showNotification(
+          "Failed to add network. Please add manually.",
+          "error"
+        );
+      }
     }
   }
 
@@ -1544,11 +2261,11 @@ class GameApp {
     const adminSSDBalance = document.getElementById("adminSSDBalance");
 
     try {
-      // Load contract SSD balance
+      // Load contract SD balance
       const contractSSD = await web3Manager.getContractSSDBalance();
       contractBalance.textContent = parseFloat(contractSSD).toFixed(2);
 
-      // Load user's SSD balance
+      // Load user's SD balance
       const userStats = await web3Manager.getSSDStats();
       adminSSDBalance.textContent = parseFloat(userStats.balance).toFixed(2);
     } catch (error) {
@@ -1570,7 +2287,7 @@ class GameApp {
       const success = await web3Manager.fundContract(fundAmount);
       if (success) {
         this.showNotification(
-          `Successfully funded contract with ${fundAmount} SSD!`,
+          `Successfully funded contract with ${fundAmount} SD!`,
           "success"
         );
         this.loadAdminData(); // Refresh balances
@@ -1597,7 +2314,7 @@ class GameApp {
       const success = await web3Manager.withdrawFromContract(withdrawAmount);
       if (success) {
         this.showNotification(
-          `Successfully withdrew ${withdrawAmount} SSD from contract!`,
+          `Successfully withdrew ${withdrawAmount} SD from contract!`,
           "success"
         );
         this.loadAdminData(); // Refresh balances
