@@ -3,6 +3,12 @@ class APIService {
   constructor() {
     this.baseURL = CONFIG.API.BASE_URL || "http://localhost:3000/api";
     this.timeout = 10000; // 10 seconds
+    
+    // Debug logging
+    console.log("🔧 APIService initialized");
+    console.log("📍 Current origin:", window.location.origin);
+    console.log("🌐 API Base URL:", this.baseURL);
+    console.log("🔍 Is localhost:", window.location.origin.includes("localhost"));
   }
 
   /**
@@ -10,11 +16,17 @@ class APIService {
    */
   async request(endpoint, options = {}) {
     const url = `${this.baseURL}${endpoint}`;
+    
+    // Debug logging
+    console.log(`🌐 API Request: ${options.method || 'GET'} ${url}`);
+    
     const defaultOptions = {
       headers: {
         "Content-Type": "application/json",
       },
       timeout: this.timeout,
+      mode: 'cors', // Explicitly set CORS mode
+      credentials: 'omit', // Don't send credentials for now
     };
 
     // Add player address to headers if available
@@ -22,11 +34,25 @@ class APIService {
       defaultOptions.headers["X-Player-Address"] = web3Manager.account;
     }
 
-    const finalOptions = { ...defaultOptions, ...options };
+    // Merge headers properly
+    const finalOptions = { 
+      ...defaultOptions, 
+      ...options,
+      headers: {
+        ...defaultOptions.headers,
+        ...(options.headers || {}),
+      }
+    };
 
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), this.timeout);
+
+      console.log(`📤 Request options:`, {
+        url,
+        method: finalOptions.method || 'GET',
+        headers: finalOptions.headers,
+      });
 
       const response = await fetch(url, {
         ...finalOptions,
@@ -35,19 +61,29 @@ class APIService {
 
       clearTimeout(timeoutId);
 
+      console.log(`📥 Response status: ${response.status} ${response.statusText}`);
+
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
+        console.error(`❌ API Error Response:`, errorData);
         throw new Error(
           errorData.error || `HTTP ${response.status}: ${response.statusText}`
         );
       }
 
-      return await response.json();
+      const data = await response.json();
+      console.log(`✅ API Success:`, endpoint);
+      return data;
     } catch (error) {
       if (error.name === "AbortError") {
+        console.error(`⏱️ Request timeout for: ${url}`);
         throw new Error("Request timeout");
       }
-      console.error(`API Error [${endpoint}]:`, error);
+      if (error.message.includes("CORS")) {
+        console.error(`🚫 CORS Error for: ${url}`);
+        console.error(`Make sure backend allows origin: ${window.location.origin}`);
+      }
+      console.error(`❌ API Error [${endpoint}]:`, error);
       throw error;
     }
   }
@@ -166,13 +202,47 @@ class APIService {
    */
   async healthCheck() {
     try {
-      const response = await fetch(
-        `${this.baseURL.replace("/api", "")}/health`
-      );
-      return await response.json();
+      console.log("🏥 Performing health check...");
+      const healthUrl = `${this.baseURL.replace("/api", "")}/health`;
+      console.log("🏥 Health URL:", healthUrl);
+      
+      const response = await fetch(healthUrl, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        mode: 'cors',
+      });
+      
+      const data = await response.json();
+      console.log("✅ Health check result:", data);
+      return data;
     } catch (error) {
-      console.error("Health check failed:", error);
+      console.error("❌ Health check failed:", error);
       return { status: "ERROR", error: error.message };
+    }
+  }
+
+  /**
+   * Test API connection
+   */
+  async testConnection() {
+    console.log("🔍 Testing API connection...");
+    console.log("📍 Origin:", window.location.origin);
+    console.log("🌐 API Base URL:", this.baseURL);
+    
+    try {
+      const health = await this.healthCheck();
+      if (health.status === "OK") {
+        console.log("✅ API connection successful!");
+        return { success: true, health };
+      } else {
+        console.error("❌ API health check failed:", health);
+        return { success: false, error: "Health check failed", health };
+      }
+    } catch (error) {
+      console.error("❌ API connection test failed:", error);
+      return { success: false, error: error.message };
     }
   }
 
@@ -282,3 +352,55 @@ class APIService {
 
 // Create global instance
 const apiService = new APIService();
+
+// Global debug function for testing API
+window.testAPI = async function() {
+  console.log("🧪 Testing API Connection...");
+  console.log("=" .repeat(50));
+  
+  // Test 1: Check configuration
+  console.log("📋 Configuration:");
+  console.log("  - Origin:", window.location.origin);
+  console.log("  - API Base URL:", apiService.baseURL);
+  console.log("  - Is Localhost:", window.location.origin.includes("localhost"));
+  console.log("");
+  
+  // Test 2: Health check
+  console.log("🏥 Health Check:");
+  try {
+    const health = await apiService.healthCheck();
+    console.log("  ✅ Health:", health);
+  } catch (error) {
+    console.error("  ❌ Health Check Failed:", error.message);
+  }
+  console.log("");
+  
+  // Test 3: Test player endpoint (if wallet connected)
+  if (web3Manager && web3Manager.account) {
+    console.log("👤 Player Data Test:");
+    try {
+      const playerData = await apiService.getPlayerStats(web3Manager.account);
+      console.log("  ✅ Player Data:", playerData);
+    } catch (error) {
+      console.error("  ❌ Player Data Failed:", error.message);
+    }
+  } else {
+    console.log("👤 Player Data Test: Skipped (wallet not connected)");
+  }
+  console.log("");
+  
+  // Test 4: Leaderboard
+  console.log("🏆 Leaderboard Test:");
+  try {
+    const leaderboard = await apiService.getLeaderboard("normal", 5);
+    console.log("  ✅ Leaderboard:", leaderboard);
+  } catch (error) {
+    console.error("  ❌ Leaderboard Failed:", error.message);
+  }
+  console.log("");
+  
+  console.log("=" .repeat(50));
+  console.log("🧪 API Test Complete!");
+};
+
+console.log("💡 Tip: Run 'testAPI()' in console to test the API connection");
