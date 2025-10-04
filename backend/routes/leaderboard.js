@@ -1,8 +1,17 @@
 const express = require("express");
 const router = express.Router();
+const { Redis } = require("@upstash/redis");
 
 const Player = require("../models/Player");
 const GameScore = require("../models/GameScore");
+
+// Initialize Upstash Redis client
+const redis = new Redis({
+  url: process.env.UPSTASH_REDIS_REST_URL,
+  token: process.env.UPSTASH_REDIS_REST_TOKEN,
+});
+
+console.log("Upstash Redis client initialized");
 
 /**
  * Get global leaderboard
@@ -13,14 +22,25 @@ router.get("/global", async (req, res) => {
     const limit = Math.min(parseInt(req.query.limit) || 100, 500);
     const gameMode = req.query.gameMode || "normal";
 
+    // Check Redis cache first
+    const cacheKey = `leaderboard:global:${gameMode}`;
+    const cachedResult = await redis.get(cacheKey);
+
+    if (cachedResult) {
+      console.log(`Cache hit for ${cacheKey}`);
+      return res.json(JSON.parse(cachedResult));
+    }
+
+    console.log(`Cache miss for ${cacheKey}, querying database`);
+
     // Get top scores by game mode
     let matchQuery = { validated: true };
     if (gameMode !== "all") {
       matchQuery.gameMode = gameMode;
     }
 
-    // First get the scores without lookup to avoid collection name issues
-    const topScores = await GameScore.aggregate([
+    // Optimized single aggregation pipeline with $lookup to join player data
+    const leaderboardResults = await GameScore.aggregate([
       { $match: matchQuery },
       {
         $group: {
@@ -34,57 +54,61 @@ router.get("/global", async (req, res) => {
       { $sort: { highScore: -1, lastPlayed: -1 } },
       { $limit: limit },
       {
+        $lookup: {
+          from: "players", // MongoDB collection name (lowercase pluralized)
+          localField: "_id",
+          foreignField: "address",
+          as: "playerData",
+        },
+      },
+      {
+        $unwind: {
+          path: "$playerData",
+          preserveNullAndEmptyArrays: true, // Keep records even if no player data found
+        },
+      },
+      {
         $project: {
+          _id: 0,
           address: "$_id",
           highScore: 1,
           lastPlayed: 1,
           totalGames: 1,
           totalAliensKilled: 1,
+          twitterHandle: {
+            $ifNull: ["$playerData.twitterHandle", null],
+          },
+          twitterVerified: {
+            $ifNull: ["$playerData.twitterVerified", false],
+          },
         },
       },
     ]);
 
-    // Get player data separately to avoid collection name issues
-    const leaderboardWithPlayerData = [];
-    for (const score of topScores) {
-      try {
-        const player = await Player.findOne({ address: score.address });
-        leaderboardWithPlayerData.push({
-          ...score,
-          twitterHandle: player?.twitterHandle || null,
-          twitterVerified: player?.twitterVerified || false,
-        });
-      } catch (playerError) {
-        console.warn(
-          `Could not find player data for ${score.address}:`,
-          playerError.message
-        );
-        leaderboardWithPlayerData.push({
-          ...score,
-          twitterHandle: null,
-          twitterVerified: false,
-        });
-      }
-    }
-
     // Add rank to each player
-    const leaderboard = leaderboardWithPlayerData.map((player, index) => ({
+    const leaderboard = leaderboardResults.map((player, index) => ({
       ...player,
       rank: index + 1,
     }));
 
-    res.json({
+    const response = {
       leaderboard,
       gameMode,
       count: leaderboard.length,
       lastUpdated: new Date(),
-    });
+    };
+
+    // Cache the result in Redis with 60-second expiration
+    await redis.set(cacheKey, JSON.stringify(response), { ex: 60 });
+    console.log(`Cached result for ${cacheKey} with 60s TTL`);
+
+    res.json(response);
   } catch (error) {
     console.error("Leaderboard error details:", {
       message: error.message,
       stack: error.stack,
-      gameMode,
-      limit,
+      gameMode: req.query.gameMode,
+      limit: req.query.limit,
     });
     res.status(500).json({
       error: "Failed to get leaderboard",

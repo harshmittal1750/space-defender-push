@@ -80,4 +80,8 @@ gameScoreSchema.index({ player: 1, score: -1 }); // Player scores
 gameScoreSchema.index({ level: 1, score: -1 }); // Level leaderboards
 gameScoreSchema.index({ gameMode: 1, score: -1 }); // Mode leaderboards
 
+// Optimized compound index for validated leaderboard queries
+// This index supports filtering by validated & gameMode, and sorting by score
+gameScoreSchema.index({ validated: 1, gameMode: 1, score: -1, player: 1 }); // Optimized leaderboard queries
+
 module.exports = mongoose.model("GameScore", gameScoreSchema);
