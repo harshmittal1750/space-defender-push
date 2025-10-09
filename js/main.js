@@ -350,11 +350,9 @@ class GameApp {
       this.hideFaucetPanel();
     });
 
-    document
-      .getElementById("addSomniaNetwork")
-      ?.addEventListener("click", () => {
-        this.addSomniaNetworkToWallet();
-      });
+    document.getElementById("addPushTestnet")?.addEventListener("click", () => {
+      this.addPushTestnetToWallet();
+    });
 
     document.getElementById("generateCode")?.addEventListener("click", () => {
       this.generateTwitterCode();
@@ -2236,7 +2234,7 @@ ${requiredTweet}
     this.showGameMenu();
   }
 
-  async addSomniaNetworkToWallet() {
+  async addPushTestnetToWallet() {
     try {
       if (!window.ethereum) {
         this.showNotification(
@@ -2246,31 +2244,27 @@ ${requiredTweet}
         return;
       }
 
-      // Somnia testnet network configuration
-      const somniaNetwork = {
-        chainId: "0xa475", // 42101
- in hex
+      // Push testnet network configuration
+      const pushTestnet = {
+        chainId: "0xa475",
         chainName: "Push Testnet",
         rpcUrls: ["https://evm.rpc-testnet-donut-node1.push.org"],
         nativeCurrency: {
-          name: "STT",
-          symbol: "STT",
+          name: "PC",
+          symbol: "PC",
           decimals: 18,
         },
-        blockExplorerUrls: ["https://shannon-explorer.somnia.network/"],
+        blockExplorerUrls: ["https://donut.push.network"],
       };
 
       await window.ethereum.request({
         method: "wallet_addEthereumChain",
-        params: [somniaNetwork],
+        params: [pushTestnet],
       });
 
-      this.showNotification(
-        "✅ Somnia network added to your wallet!",
-        "success"
-      );
+      this.showNotification("✅ Push network added to your wallet!", "success");
     } catch (error) {
-      console.error("Failed to add Somnia network:", error);
+      console.error("Failed to add Push network:", error);
       if (error.code === 4001) {
         this.showNotification("Network addition was cancelled", "warning");
       } else {

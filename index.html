@@ -807,10 +807,8 @@
         walletConnect,
         coinbaseWallet,
       } from "https://esm.sh/@wagmi/connectors@5.x";
-      import { mainnet, sepolia } from "https://esm.sh/viem@2.x/chains";
 
-      // Custom Rise chain configuration for Wagmi
-      const riseTestnet = {
+      const pushTestnet = {
         id: 42101,
         name: "Push Testnet",
         nativeCurrency: {
@@ -828,8 +826,8 @@
         },
         blockExplorers: {
           default: {
-            name: "Shannon Explorer",
-            url: "https://explorer.testnet.riselabs.xyz",
+            name: "Push Explorer",
+            url: "https://donut.push.network",
           },
         },
         testnet: true,
@@ -869,13 +867,14 @@
 
       // Create Wagmi config
       const wagmiConfig = createConfig({
-        chains: [somniaTestnet, mainnet, sepolia],
+        chains: [pushTestnet],
         connectors,
       });
 
       // Make Wagmi config available globally
       window.wagmiConfig = wagmiConfig;
-      window.riseChain = riseTestnet;
+
+      window.pushChain = pushTestnet;
 
       console.log("🎯 Wagmi Core initialized as fallback wallet connector");
     </script>
