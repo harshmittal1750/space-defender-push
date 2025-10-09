@@ -70,9 +70,7 @@ async function main() {
   console.log("1. Update js/config.js with the contract address:");
   console.log(`   GAME_SCORE: '${contract.address}'`);
   console.log("\n2. Verify contract on block explorer:");
-  console.log(
-    `   https://testnet-explorer.riselabs.xyz/address/${contract.address}`
-  );
+  console.log(`   https://donut.push.network/address/${contract.address}`);
   console.log("\n3. Test the game with the new contract!");
 
   // Save deployment info
