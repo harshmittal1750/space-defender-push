@@ -6,7 +6,7 @@ class TwitterVerificationService {
     // Generate random codes for verification
     this.verificationCodes = new Map();
     this.REQUIRED_PHRASE = "Just joined Space Defender on Rise! 🚀🎮";
-    this.YOUR_TWITTER_HANDLE = "@rise_chain";
+    this.YOUR_TWITTER_HANDLE = "@PushChain";
     this.ADDITIONAL_MENTION = "@chainalphaai"; // Optional additional mention
     this.GAME_URL = "https://www.spacedefender.xyz/";
     this.HASHTAGS = "#RiseChain #SpaceDefender #Web3Gaming";
@@ -201,7 +201,7 @@ Play now: ${this.GAME_URL}`;
     // Check if the content contains:
     // 1. The verification code (case-insensitive)
     // 2. The required phrase or key parts of it
-    // 3. Required @rise_chain mention
+    // 3. Required @PushChain mention
     // 4. The game URL or domain
     const hasCode = lowerContent.includes(verificationCode.toLowerCase());
     const hasPhrase =
@@ -209,8 +209,7 @@ Play now: ${this.GAME_URL}`;
       (lowerContent.includes("space defender") &&
         lowerContent.includes("rise"));
     const hasRiseMention =
-      lowerContent.includes("@rise_chain") ||
-      lowerContent.includes("rise_chain");
+      lowerContent.includes("@PushChain") || lowerContent.includes("PushChain");
     const hasGameUrl =
       lowerContent.includes("spacedefender.xyz") ||
       lowerContent.includes(this.GAME_URL.toLowerCase());

@@ -117,7 +117,7 @@
                 🌐 Rise Resources ▼
               </button>
               <div id="somniaDropdown" class="dropdown-content hidden">
-                <h4>🚰 Get ETH Tokens (Faucets)</h4>
+                <h4>🚰 Get PC Tokens (Faucets)</h4>
                 <a
                   href="https://faucet.risechain.com/"
                   target="_blank"
@@ -553,10 +553,10 @@
       <div id="faucetPanel" class="panel overlay hidden">
         <div class="panel-content">
           <h2>🚰 Get Test Tokens</h2>
-          <p>Get free ETH tokens to play the game and earn SD rewards!</p>
+          <p>Get free PC tokens to play the game and earn SD rewards!</p>
 
           <div class="faucet-links">
-            <h3>📍 ETH Token Faucets</h3>
+            <h3>📍 PC Token Faucets</h3>
             <div class="faucet-grid">
               <a
                 href="https://faucet.risechain.com/"
@@ -589,7 +589,7 @@
             <h3>ℹ️ How it Works</h3>
             <ol>
               <li>🔗 <strong>Connect your wallet</strong> to Rise testnet</li>
-              <li>🚰 <strong>Visit a faucet</strong> and request ETH tokens</li>
+              <li>🚰 <strong>Visit a faucet</strong> and request PC tokens</li>
               <li>🎮 <strong>Return to the game</strong> and start playing!</li>
               <li>💰 <strong>Earn SD tokens</strong> by defeating aliens</li>
             </ol>
@@ -602,19 +602,18 @@
                 <strong>Network Name:</strong> RISE Testnet
               </div>
               <div class="network-item">
-                <strong>RPC URL:</strong> https://testnet.riselabs.xyz
+                <strong>RPC URL:</strong>
+                https://evm.rpc-testnet-donut-node1.push.org
               </div>
-              <div class="network-item">
-                <strong>Chain ID:</strong> 11155931
-              </div>
-              <div class="network-item"><strong>Currency:</strong> ETH</div>
+              <div class="network-item"><strong>Chain ID:</strong> 42101</div>
+              <div class="network-item"><strong>Currency:</strong> PC</div>
             </div>
           </div>
 
           <div class="panel-footer">
             <button id="closeFaucets" class="btn btn-secondary">Close</button>
             <button id="addRiseNetwork" class="btn btn-primary">
-              🔗 Add Rise Network
+              🔗 Add Push Chain Donut Testnet
             </button>
           </div>
         </div>
@@ -812,19 +811,19 @@
 
       // Custom Rise chain configuration for Wagmi
       const riseTestnet = {
-        id: 11155931,
+        id: 42101,
         name: "RISE Testnet",
         nativeCurrency: {
           decimals: 18,
-          name: "ETH",
-          symbol: "ETH",
+          name: "PC",
+          symbol: "PC",
         },
         rpcUrls: {
           default: {
-            http: ["https://testnet.riselabs.xyz"],
+            http: ["https://evm.rpc-testnet-donut-node1.push.org"],
           },
           public: {
-            http: ["https://testnet.riselabs.xyz"],
+            http: ["https://evm.rpc-testnet-donut-node1.push.org"],
           },
         },
         blockExplorers: {

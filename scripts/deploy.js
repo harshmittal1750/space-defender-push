@@ -13,7 +13,7 @@ async function main() {
     console.error("   1. Create a .env file in the project root");
     console.error("   2. Add: PRIVATE_KEY=your_actual_private_key_here");
     console.error("   3. Make sure your account has STT tokens for deployment");
-    console.error("   4. Get ETH tokens from Rise testnet faucet if needed");
+    console.error("   4. Get PC tokens from Rise testnet faucet if needed");
     process.exit(1);
   }
 
@@ -22,11 +22,11 @@ async function main() {
 
   // Check balance
   const balance = await deployer.getBalance();
-  console.log("💰 Account balance:", ethers.utils.formatEther(balance), "ETH");
+  console.log("💰 Account balance:", ethers.utils.formatEther(balance), "PC");
 
   if (balance.lt(ethers.utils.parseEther("0.01"))) {
     console.warn(
-      "⚠️  Low balance! You may need more ETH tokens for deployment."
+      "⚠️  Low balance! You may need more PC tokens for deployment."
     );
   }
 
@@ -81,7 +81,7 @@ async function main() {
     transactionHash: contract.deployTransaction.hash,
     deployerAddress: deployer.address,
     timestamp: new Date().toISOString(),
-    network: "rise-testnet",
+    network: "push-testnet",
     gasUsed: estimatedGas.toString(),
     version: "1.0.0",
   };

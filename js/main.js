@@ -1880,7 +1880,7 @@ class GameApp {
       } else if (error.message.includes("User denied")) {
         errorMessage = "❌ Transaction cancelled by user";
       } else if (error.message.includes("insufficient funds")) {
-        errorMessage = "❌ Insufficient ETH for gas fees";
+        errorMessage = "❌ Insufficient PC for gas fees";
       } else {
         errorMessage = "❌ Purchase failed: " + error.message;
       }

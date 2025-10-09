@@ -58,7 +58,7 @@ Spend your earned SD tokens on game-changing boosts:
 
 - **In-Game Faucet Panel**: Click "🚰 Get Test Tokens" from main menu
 - **Multiple Faucet Sources**: Access to 3 different faucet providers
-- **One-Click Network Setup**: Automatic Rise network addition to wallet
+- **One-Click Network Setup**: Automatic Push Chain Donut Testnet addition to wallet
 - **Step-by-Step Guide**: Built-in instructions for new users
 
 **Available Features:**
@@ -248,7 +248,7 @@ http://localhost:8000
 ### Prerequisites
 
 - Modern web browser with MetaMask
-- Rise testnet ETH tokens (for contract deployment)
+- Rise testnet PC tokens (for contract deployment)
 - Text editor (VS Code recommended)
 - Basic knowledge of JavaScript and Solidity
 

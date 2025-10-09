@@ -22,11 +22,11 @@ module.exports = {
     },
   },
   networks: {
-    // Rise Testnet configuration
-    rise: {
-      url: "https://testnet.riselabs.xyz",
+    // Push Testnet configuration
+    push: {
+      url: "https://evm.rpc-testnet-donut-node1.push.org",
       accounts: PRIVATE_KEY !== "your-private-key-here" ? [PRIVATE_KEY] : [],
-      chainId: 11155931,
+      chainId: 42101,
       gasPrice: "auto",
       gas: "auto",
       timeout: 60000,

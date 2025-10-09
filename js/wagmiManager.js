@@ -65,8 +65,8 @@ class WagmiManager {
 
         this.setupEventListeners();
 
-        // Check if we need to switch to Rise network
-        if (this.chainId !== 11155931) {
+        // Check if we need to switch to Push Chain Donut Testnet
+        if (this.chainId !== 42101) {
           console.log(
             "🌐 Wagmi: Wrong network detected, attempting to switch to Rise..."
           );
@@ -74,7 +74,7 @@ class WagmiManager {
             await this.ensureRiseNetwork();
           } catch (networkError) {
             console.warn(
-              "⚠️ Wagmi: Failed to switch to Rise network:",
+              "⚠️ Wagmi: Failed to switch to Push Chain Donut Testnet:",
               networkError
             );
             // Don't fail the connection, just warn the user
@@ -184,7 +184,7 @@ class WagmiManager {
         await this.ensureRiseNetwork();
       } catch (networkError) {
         console.warn(
-          "⚠️ Wagmi: Failed to switch to Rise network during connection:",
+          "⚠️ Wagmi: Failed to switch to Push Chain Donut Testnet during connection:",
           networkError
         );
         // Continue with connection even if network switch fails
@@ -222,17 +222,19 @@ class WagmiManager {
     try {
       const { switchChain } = await import("https://esm.sh/@wagmi/core@2.x");
 
-      const targetChainId = 11155931; // Rise testnet
+      const targetChainId = 42101; // Rise testnet
 
       if (this.chainId !== targetChainId) {
-        console.log("🌐 Wagmi: Switching to Rise network...");
+        console.log("🌐 Wagmi: Switching to Push Chain Donut Testnet...");
 
         try {
           // Try to switch to Somnia chain
           const result = await switchChain(this.config, {
             chainId: targetChainId,
           });
-          console.log("✅ Wagmi: Successfully switched to Rise network");
+          console.log(
+            "✅ Wagmi: Successfully switched to Push Chain Donut Testnet"
+          );
           this.chainId = result.id;
         } catch (switchError) {
           console.log(
@@ -247,7 +249,7 @@ class WagmiManager {
             switchError.message?.includes("chain does not exist")
           ) {
             console.log(
-              "🌐 Wagmi: Adding Rise network with chain parameters..."
+              "🌐 Wagmi: Adding Push Chain Donut Testnet with chain parameters..."
             );
 
             if (window.riseChain) {
@@ -267,16 +269,16 @@ class WagmiManager {
                   },
                 });
                 console.log(
-                  "✅ Wagmi: Successfully added and switched to Rise network"
+                  "✅ Wagmi: Successfully added and switched to Push Chain Donut Testnet"
                 );
                 this.chainId = addResult.id;
               } catch (addError) {
                 console.error(
-                  "❌ Wagmi: Failed to add Rise network:",
+                  "❌ Wagmi: Failed to add Push Chain Donut Testnet:",
                   addError
                 );
                 throw new Error(
-                  `Failed to add Rise network: ${addError.message}`
+                  `Failed to add Push Chain Donut Testnet: ${addError.message}`
                 );
               }
             } else {
@@ -291,10 +293,10 @@ class WagmiManager {
           }
         }
       } else {
-        console.log("✅ Wagmi: Already on Rise network");
+        console.log("✅ Wagmi: Already on Push Chain Donut Testnet");
       }
     } catch (error) {
-      console.error("Wagmi: Failed to ensure Rise network:", error);
+      console.error("Wagmi: Failed to ensure Push Chain Donut Testnet:", error);
       throw error;
     }
   }
@@ -458,7 +460,7 @@ class WagmiManager {
   }
 
   isOnRiseNetwork() {
-    return this.chainId === 11155931;
+    return this.chainId === 42101;
   }
 
   getConnectionInfo() {

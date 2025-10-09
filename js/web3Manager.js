@@ -294,7 +294,7 @@ class Web3Manager {
         await this.switchToRiseNetwork();
       }
     } catch (error) {
-      console.error("Failed to ensure Rise network:", error);
+      console.error("Failed to ensure Push Chain Donut Testnet:", error);
     }
   }
 
@@ -322,11 +322,16 @@ class Web3Manager {
             ],
           });
         } catch (addError) {
-          console.error("Failed to add Rise network:", addError);
-          this.showError("Failed to add Rise network. Please add it manually.");
+          console.error("Failed to add Push Chain Donut Testnet:", addError);
+          this.showError(
+            "Failed to add Push Chain Donut Testnet. Please add it manually."
+          );
         }
       } else {
-        console.error("Failed to switch to Rise network:", switchError);
+        console.error(
+          "Failed to switch to Push Chain Donut Testnet:",
+          switchError
+        );
         this.showError("Please switch to Rise testnet manually.");
       }
     }

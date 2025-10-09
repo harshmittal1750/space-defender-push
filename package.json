@@ -1,5 +1,5 @@
 {
-    "name": "somnia-space-defender",
+    "name": "space-defender",
     "version": "1.0.0",
     "description": "An addictive 2D space shooter game with Web3 integration for the Somnia Hackathon",
     "main": "index.html",
@@ -19,18 +19,20 @@
         "somnia",
         "space-shooter",
         "2d-game",
+        "push",
+        "rise",
         "hackathon"
     ],
-    "author": "Somnia Hackathon Team",
+    "author": "harshmittal.dev",
     "license": "MIT",
     "repository": {
         "type": "git",
-        "url": "https://github.com/harshmittal1750/somnia-hackathon-game.git"
+        "url": "https://github.com/harshmittal1750/space-defender-push.git"
     },
     "bugs": {
-        "url": "https://github.com/harshmittal1750/somnia-hackathon-game/issues"
+        "url": "https://github.com/harshmittal1750/space-defender-push/issues"
     },
-    "homepage": "https://github.com/harshmittal1750/somnia-hackathon-game#readme",
+    "homepage": "https://github.com/harshmittal1750/space-defender-push#readme",
     "devDependencies": {
         "@nomiclabs/hardhat-ethers": "^2.2.3",
         "@nomiclabs/hardhat-waffle": "^2.0.6",

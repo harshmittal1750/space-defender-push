@@ -57,7 +57,7 @@ router.post(
         tweetUrl,
         instructions: {
           step1: `Click "Post Tweet" to open Twitter with the message pre-filled`,
-          step2: `Post the tweet on X/Twitter (must include @rise_chain)`,
+          step2: `Post the tweet on X/Twitter (must include @PushChain)`,
           step3: "Copy the tweet URL and submit it below for verification",
           step4: "You'll receive 1 SD token upon successful verification! 🎉",
           expiresIn: "30 minutes",
@@ -66,7 +66,7 @@ router.post(
         requirements: {
           mustInclude: [
             "Verification code",
-            "@rise_chain mention",
+            "@PushChain mention",
             "Space Defender reference",
           ],
           optional: [
@@ -275,8 +275,7 @@ router.get("/instructions", (req, res) => {
         title: "Post Tweet on X/Twitter",
         description: `Click "Post Tweet" button to open Twitter/X with pre-filled message mentioning ${twitterVerificationService.YOUR_TWITTER_HANDLE}`,
         action: "Post the tweet with your verification code",
-        important:
-          "Must include @rise_chain mention and your verification code",
+        important: "Must include @PushChain mention and your verification code",
       },
       {
         step: 3,
@@ -300,7 +299,7 @@ router.get("/instructions", (req, res) => {
           description: "Your unique code generated in step 1",
         },
         {
-          item: "@rise_chain mention",
+          item: "@PushChain mention",
           description: "Must tag Rise Chain official account",
         },
         {

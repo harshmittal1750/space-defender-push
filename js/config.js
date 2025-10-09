@@ -6,13 +6,13 @@ const GAME = {
 const CONFIG = {
   // Rise Testnet Configuration
   NETWORK: {
-    chainId: "0xaa39db", // Rise Testnet Chain ID (11155931 in hex)
+    chainId: "0xaa39db", // Rise Testnet Chain ID (42101 in hex)
     chainName: "RISE Testnet",
-    rpcUrls: ["https://testnet.riselabs.xyz"],
+    rpcUrls: ["https://evm.rpc-testnet-donut-node1.push.org"],
     blockExplorerUrls: ["https://explorer.testnet.riselabs.xyz"],
     nativeCurrency: {
-      name: "ETH",
-      symbol: "ETH",
+      name: "PC",
+      symbol: "PC",
       decimals: 18,
     },
   },
