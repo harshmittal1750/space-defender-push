@@ -174,6 +174,6 @@ We welcome community contributions to make Space Defender even better\!
 <!-- end list -->
 
 - **X/Twitter**: [@chainalphaai](https://x.com/chainalphaai)
-- **Support**: [Join the Push Discord](https://discord.gg/push)
+- **Support**: [Join the Push Discord](https://discord.com/invite/pushchain)
 
 _Built with ❤️ by [@chainalphaai](https://x.com/chainalphaai) for the Push Hackathon._
