@@ -1,4 +1,4 @@
-// Somnia Space Defender - Main Application Controller
+//  Space Defender - Main Application Controller
 class GameApp {
   constructor() {
     this.currentState = GAME_STATES.LOADING;
@@ -586,20 +586,28 @@ class GameApp {
   }
 
   // Wallet Management
-  async connectWallet() {
-    try {
-      const manager = this.getActiveWeb3Manager();
-      const success = await manager.connectWallet();
-      if (success) {
-        this.showGameMenu();
-      }
-    } catch (error) {
-      console.error("Failed to connect wallet:", error);
-      this.showNotification(
-        "Failed to connect wallet: " + error.message,
-        "error"
-      );
+  // Inside the connectWallet method
+
+  async connectWallet(preferredMethod = null) {
+    console.log("🔗 Manual wallet connection requested", { preferredMethod });
+
+    // New: Add Push Chain as a preferred method
+    if (preferredMethod === "pushchain") {
+      return await this.connectPushChain();
     }
+
+    if (preferredMethod === "metamask" && this.primaryProvider?.available) {
+      return await this.connectMetaMask();
+    } else if (
+      preferredMethod === "wagmi" &&
+      this.fallbackProvider?.available
+    ) {
+      return await this.connectWagmi();
+    }
+
+    // ... rest of the method
+    // You can decide the priority. Maybe try PushChain first?
+    // Or add a new button in the UI to specifically call connectPushChain().
   }
 
   async connectSpecificWallet(method) {

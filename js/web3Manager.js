@@ -259,29 +259,28 @@ class Web3Manager {
     });
   }
 
-  async connectWallet() {
-    if (!window.ethereum) {
-      this.showInstallMetaMaskPrompt();
-      return false;
+  // Inside the connectWallet method
+
+  async connectWallet(preferredMethod = null) {
+    console.log("🔗 Manual wallet connection requested", { preferredMethod });
+
+    // New: Add Push Chain as a preferred method
+    if (preferredMethod === "pushchain") {
+      return await this.connectPushChain();
     }
 
-    try {
-      // Request account access
-      const accounts = await window.ethereum.request({
-        method: "eth_requestAccounts",
-      });
-
-      if (accounts.length > 0) {
-        await this.handleAccountsChanged(accounts);
-        await this.ensureRiseNetwork();
-        return true;
-      }
-    } catch (error) {
-      console.error("Failed to connect wallet:", error);
-      this.showError("Failed to connect wallet: " + error.message);
-      return false;
+    if (preferredMethod === "metamask" && this.primaryProvider?.available) {
+      return await this.connectMetaMask();
+    } else if (
+      preferredMethod === "wagmi" &&
+      this.fallbackProvider?.available
+    ) {
+      return await this.connectWagmi();
     }
-    return false;
+
+    // ... rest of the method
+    // You can decide the priority. Maybe try PushChain first?
+    // Or add a new button in the UI to specifically call connectPushChain().
   }
 
   async ensureRiseNetwork() {
@@ -473,9 +472,10 @@ class Web3Manager {
           { name: "_score", type: "uint256" },
           { name: "_level", type: "uint8" },
           { name: "_aliensKilled", type: "uint16" },
+          { name: "_gameMode", type: "string" },
         ],
         name: "submitScore",
-        outputs: [{ name: "success", type: "bool" }],
+        outputs: [],
         stateMutability: "nonpayable",
         type: "function",
       },
@@ -671,7 +671,7 @@ class Web3Manager {
 
         try {
           const tx = await this.gameContract.methods
-            .submitScore(score, level, aliensKilled)
+            .submitScore(score, level, aliensKilled, gameMode || "normal")
             .send({
               from: this.account,
               gas: 1400000, // Increased gas limit for score submission

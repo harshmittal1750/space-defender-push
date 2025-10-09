@@ -313,10 +313,63 @@ class HybridWeb3Manager {
     }
   }
 
+  // Add this new method to your HybridWeb3Manager class
+
+  async connectPushChain() {
+    console.log("🔗 Connecting with Push Chain Universal Wallet...");
+    try {
+      // 1. Get the user's native wallet provider (e.g., MetaMask)
+      if (typeof window.ethereum === "undefined") {
+        this.showError(
+          "Please install a wallet like MetaMask to use Push Chain."
+        );
+        return false;
+      }
+
+      const browserProvider = new ethers.BrowserProvider(window.ethereum);
+      const signer = await browserProvider.getSigner();
+
+      // 2. Convert the signer to a Universal Signer
+      const universalSigner = await PushChain.utils.signer.toUniversal(signer);
+
+      // 3. Initialize the Push Chain Client
+      // Note: You'll need to know the Push Chain network details
+      this.pushChainClient = await PushChain.initialize(universalSigner, {
+        // Replace with the correct Push Chain network constant
+        network: PushChain.CONSTANTS.PUSH_NETWORK.TESTNET,
+      });
+
+      // 4. Activate the provider and set state
+      this.activateProvider("pushchain");
+      this.account = await signer.getAddress(); // Get account from original signer
+      this.isConnected = true;
+
+      await this.initializeContracts();
+      this.updateWalletUI();
+
+      if (this.onConnect) {
+        this.onConnect(this.account);
+      }
+
+      this.showSuccess("Connected via Universal Wallet!");
+      return true;
+    } catch (error) {
+      console.error("Push Chain connection failed:", error);
+      this.showError("Universal Wallet connection failed: " + error.message);
+      return false;
+    }
+  }
+
+  // Inside the connectWallet method
+
   async connectWallet(preferredMethod = null) {
     console.log("🔗 Manual wallet connection requested", { preferredMethod });
 
-    // If user specified a method, try that first
+    // New: Add Push Chain as a preferred method
+    if (preferredMethod === "pushchain") {
+      return await this.connectPushChain();
+    }
+
     if (preferredMethod === "metamask" && this.primaryProvider?.available) {
       return await this.connectMetaMask();
     } else if (
@@ -325,7 +378,6 @@ class HybridWeb3Manager {
     ) {
       return await this.connectWagmi();
     }
-
     // Otherwise, try the best available option
     if (this.primaryProvider?.available) {
       return await this.connectMetaMask();
@@ -586,9 +638,10 @@ class HybridWeb3Manager {
           { name: "_score", type: "uint256" },
           { name: "_level", type: "uint8" },
           { name: "_aliensKilled", type: "uint16" },
+          { name: "_gameMode", type: "string" },
         ],
         name: "submitScore",
-        outputs: [{ name: "success", type: "bool" }],
+        outputs: [],
         stateMutability: "nonpayable",
         type: "function",
       },
@@ -612,7 +665,92 @@ class HybridWeb3Manager {
         stateMutability: "view",
         type: "function",
       },
-      // ... (include all other functions from the original ABI)
+      // Admin and SD-related methods needed by the UI
+      {
+        inputs: [],
+        name: "owner",
+        outputs: [{ name: "", type: "address" }],
+        stateMutability: "view",
+        type: "function",
+      },
+      {
+        inputs: [{ name: "_player", type: "address" }],
+        name: "getPlayerSSDStats",
+        outputs: [
+          { name: "earned", type: "uint256" },
+          { name: "spent", type: "uint256" },
+          { name: "balance", type: "uint256" },
+        ],
+        stateMutability: "view",
+        type: "function",
+      },
+      {
+        inputs: [{ name: "_amount", type: "uint256" }],
+        name: "withdrawSSD",
+        outputs: [],
+        stateMutability: "nonpayable",
+        type: "function",
+      },
+      {
+        inputs: [{ name: "_twitterHandle", type: "string" }],
+        name: "verifyTwitter",
+        outputs: [],
+        stateMutability: "nonpayable",
+        type: "function",
+      },
+      {
+        inputs: [{ name: "_itemId", type: "uint256" }],
+        name: "buyShopItem",
+        outputs: [],
+        stateMutability: "nonpayable",
+        type: "function",
+      },
+      {
+        inputs: [
+          { name: "_player", type: "address" },
+          { name: "_itemId", type: "uint256" },
+        ],
+        name: "hasActiveBoost",
+        outputs: [{ name: "", type: "bool" }],
+        stateMutability: "view",
+        type: "function",
+      },
+      {
+        inputs: [{ name: "_itemId", type: "uint256" }],
+        name: "getShopItem",
+        outputs: [
+          {
+            components: [
+              { name: "name", type: "string" },
+              { name: "price", type: "uint256" },
+              { name: "duration", type: "uint256" },
+              { name: "active", type: "bool" },
+            ],
+            name: "",
+            type: "tuple",
+          },
+        ],
+        stateMutability: "view",
+        type: "function",
+      },
+      {
+        inputs: [],
+        name: "getAllShopItems",
+        outputs: [
+          {
+            components: [
+              { name: "name", type: "string" },
+              { name: "price", type: "uint256" },
+              { name: "duration", type: "uint256" },
+              { name: "active", type: "bool" },
+            ],
+            name: "",
+            type: "tuple[]",
+          },
+        ],
+        stateMutability: "view",
+        type: "function",
+      },
     ];
   }
 
@@ -678,13 +816,13 @@ class HybridWeb3Manager {
         } else {
           // Write method
           return {
-            send: (options) =>
+            send: (options = {}) =>
               this.fallbackProvider.manager.writeContract(
                 contractAddress,
                 abi,
                 func.name,
                 args,
-                options.value
+                options?.value || null
               ),
           };
         }

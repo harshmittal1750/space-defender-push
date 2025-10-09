@@ -324,7 +324,7 @@ npx hardhat run --network somnia scripts/deploy.js
 ```javascript
 // In js/config.js, update:
 CONTRACTS: {
-  GAME_SCORE: "0xYOUR_DEPLOYED_CONTRACT_ADDRESS";
+  GAME_SCORE: "0x064c3e0a900743D9Ac87c778d2f6d3d5819D4f23";
 }
 ```
 
