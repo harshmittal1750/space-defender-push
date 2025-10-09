@@ -2,7 +2,7 @@
 const { ethers } = require("hardhat");
 
 async function main() {
-  console.log("🚀 Deploying Space Defender to Rise Testnet...");
+  console.log("🚀 Deploying Space Defender to Push Testnet...");
 
   // Get the deployer account
   const signers = await ethers.getSigners();

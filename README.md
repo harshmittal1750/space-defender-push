@@ -217,7 +217,7 @@ Experience immersive space travel as you progress through different cosmic regio
 
 ### Option 1: Play Online (Recommended)
 
-1. Visit the deployed game at: `[DEPLOYMENT_URL]`
+1. Visit the deployed game at: `[http://push.spacedefender.xyz/]`
 2. Connect your MetaMask wallet
 3. Switch to Rise testnet (will auto-prompt)
 4. Start playing and save high scores on-chain!
@@ -248,7 +248,7 @@ http://localhost:8000
 ### Prerequisites
 
 - Modern web browser with MetaMask
-- Rise testnet PC tokens (for contract deployment)
+- Push testnet PC tokens (for contract deployment)
 - Text editor (VS Code recommended)
 - Basic knowledge of JavaScript and Solidity
 
@@ -333,8 +333,9 @@ CONTRACTS: {
 ### Add Somnia Network to MetaMask
 
 - **Network Name**: Somnia Testnet
-- **RPC URL**: `https://dream-rpc.somnia.network`
-- **Chain ID**: `50312` (0xc488)
+- **RPC URL**: `https://evm.rpc-testnet-donut-node1.push.org`
+- **Chain ID**: `42101
+` (0x01E8)
 - **Currency Symbol**: STT
 - **Block Explorer**: `https://shannon-explorer.somnia.network/`
 
@@ -656,6 +657,6 @@ MIT License - see LICENSE file for details -->
 
 ### 🎮 Ready to Defend the Galaxy?
 
-**[PLAY NOW](DEPLOYMENT_URL)** | **[View Contract](CONTRACT_EXPLORER_URL)** | **[Join Leaderboard](LEADERBOARD_URL)**
+**[PLAY NOW](http://push.spacedefender.xyz/)** | **[View Contract](CONTRACT_EXPLORER_URL)** | **[Join Leaderboard](LEADERBOARD_URL)**
 
 _Built with ❤️ by https://x.com/chainalphaai for the Somnia Hackathon_

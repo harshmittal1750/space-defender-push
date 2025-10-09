@@ -324,7 +324,7 @@ router.get("/instructions", (req, res) => {
     },
     rewards: {
       amount: "1 SD Token",
-      blockchain: "Rise Testnet",
+      blockchain: "Push Testnet",
       claimTime: "Instant upon verification",
     },
     expiresIn: "30 minutes",

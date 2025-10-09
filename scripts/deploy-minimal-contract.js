@@ -30,7 +30,7 @@ async function main() {
   console.log("📋 Contract Details:");
   console.log("  Address:", contract.address);
   console.log("  SD Token:", sdTokenAddress);
-  console.log("  Network: Rise Testnet");
+  console.log("  Network: Push Testnet");
   console.log("");
   console.log("🔧 Next Steps:");
   console.log("1. Update CONFIG.CONTRACTS.GAME_SCORE in js/config.js");

@@ -2248,9 +2248,10 @@ ${requiredTweet}
 
       // Somnia testnet network configuration
       const somniaNetwork = {
-        chainId: "0xc488", // 50312 in hex
+        chainId: "0x01E8", // 42101
+ in hex
         chainName: "Somnia Testnet",
-        rpcUrls: ["https://dream-rpc.somnia.network"],
+        rpcUrls: ["https://evm.rpc-testnet-donut-node1.push.org"],
         nativeCurrency: {
           name: "STT",
           symbol: "STT",

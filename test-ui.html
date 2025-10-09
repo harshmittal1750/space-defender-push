@@ -113,10 +113,12 @@
       import { mainnet, sepolia } from "https://esm.sh/viem@2.x/chains";
 
       const somniaTestnet = {
-        id: 50312,
+        id: 42101,
         name: "Somnia Testnet",
         nativeCurrency: { decimals: 18, name: "STT", symbol: "STT" },
-        rpcUrls: { default: { http: ["https://dream-rpc.somnia.network"] } },
+        rpcUrls: {
+          default: { http: ["https://evm.rpc-testnet-donut-node1.push.org"] },
+        },
         blockExplorers: {
           default: {
             name: "Shannon Explorer",

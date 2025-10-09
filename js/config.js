@@ -4,10 +4,10 @@ const GAME = {
   BASE_HEIGHT: 600,
 };
 const CONFIG = {
-  // Rise Testnet Configuration
+  // Push Testnet Configuration
   NETWORK: {
-    chainId: "0xaa39db", // Rise Testnet Chain ID (42101 in hex)
-    chainName: "RISE Testnet",
+    chainId: "0x01E8", // Push Testnet Chain ID (42101 in hex)
+    chainName: "Push Testnet",
     rpcUrls: ["https://evm.rpc-testnet-donut-node1.push.org"],
     blockExplorerUrls: ["https://explorer.testnet.riselabs.xyz"],
     nativeCurrency: {
@@ -17,7 +17,7 @@ const CONFIG = {
     },
   },
 
-  // Smart Contract Addresses (Deployed on Rise Testnet)
+  // Smart Contract Addresses (Deployed on Push Testnet)
   CONTRACTS: {
     GAME_SCORE: "0xa648a2b0f59543eDaBf7584Ab1c384609495eCDd", // 🛡️ MINIMAL SD REWARDS CONTRACT!
     SSD_TOKEN: "0x01582e0Dd198cEb501010103bD92FE7221C3A33C", // SD Token Contract ✅

@@ -70,7 +70,7 @@ NODE_ENV=development
 MONGODB_URI=mongodb://localhost:27017/somnia-space-defender
 
 # Web3 Configuration
-SOMNIA_RPC_URL=https://dream-rpc.somnia.network
+SOMNIA_RPC_URL=https://evm.rpc-testnet-donut-node1.push.org
 CONTRACT_ADDRESS=0x4AB51147CB615DF6630BD91b3a6dCfe5BbEe1041
 SD_TOKEN_ADDRESS=0x1169936CB958c0E39c91Cf4A9A5C0d8B7103FD8F
 PRIVATE_KEY=your_private_key_here

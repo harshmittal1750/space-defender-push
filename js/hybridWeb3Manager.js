@@ -511,7 +511,7 @@ class HybridWeb3Manager {
     this.updateWalletUI();
 
     const expectedChainId =
-      this.providerType === "wagmi" ? 50312 : CONFIG.NETWORK.chainId;
+      this.providerType === "wagmi" ? 42101 : CONFIG.NETWORK.chainId;
 
     if (chainId !== expectedChainId) {
       console.warn(
@@ -722,7 +722,7 @@ class HybridWeb3Manager {
     if (this.providerType === "metamask") {
       return this.networkId === CONFIG.NETWORK.chainId;
     } else if (this.providerType === "wagmi") {
-      return this.networkId === 50312;
+      return this.networkId === 42101;
     }
     return false;
   }
