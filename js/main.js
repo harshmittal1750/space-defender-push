@@ -2248,7 +2248,7 @@ ${requiredTweet}
 
       // Somnia testnet network configuration
       const somniaNetwork = {
-        chainId: "0x01E8", // 42101
+        chainId: "0xa475", // 42101
  in hex
         chainName: "Push Testnet",
         rpcUrls: ["https://evm.rpc-testnet-donut-node1.push.org"],

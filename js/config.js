@@ -6,7 +6,7 @@ const GAME = {
 const CONFIG = {
   // Push Testnet Configuration
   NETWORK: {
-    chainId: "0x01E8", // Push Testnet Chain ID (42101 in hex)
+    chainId: "0xa475", // Push Testnet Chain ID (42101 in hex)
     chainName: "Push Testnet",
     rpcUrls: ["https://evm.rpc-testnet-donut-node1.push.org"],
     blockExplorerUrls: ["https://explorer.testnet.riselabs.xyz"],

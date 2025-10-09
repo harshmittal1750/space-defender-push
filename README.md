@@ -302,7 +302,7 @@ module.exports = {
   solidity: "0.8.19",
   networks: {
     somnia: {
-      url: "https://testnet.somnia.network/rpc",
+      url: "https://faucet.push.org//rpc",
       accounts: ["YOUR_PRIVATE_KEY"],
     },
   },
@@ -335,7 +335,7 @@ CONTRACTS: {
 - **Network Name**: Push Testnet
 - **RPC URL**: `https://evm.rpc-testnet-donut-node1.push.org`
 - **Chain ID**: `42101
-` (0x01E8)
+` (0xa475)
 - **Currency Symbol**: STT
 - **Block Explorer**: `https://shannon-explorer.somnia.network/`
 
@@ -349,13 +349,13 @@ CONTRACTS: {
 
 **📍 Available Faucets:**
 
-1. **Official Push Testnet**: https://testnet.somnia.network
-2. **Gas.zip Faucet**: https://www.gas.zip/faucet/somnia
-3. **Faucet.trade**: https://faucet.trade/somnia-shannon-stt-faucet
+1. **Official Push Testnet**: https://faucet.push.org/
+<!-- 2. **Gas.zip Faucet**: https://www.gas.zip/faucet/somnia
+2. **Faucet.trade**: https://faucet.trade/somnia-shannon-stt-faucet -->
 
 **📱 Easy Setup:**
 
-- The game automatically prompts to add Somnia network
+- The game automatically prompts to add Push network
 - Built-in faucet panel with step-by-step instructions
 - No manual network configuration needed
 
