@@ -328,11 +328,11 @@ CONTRACTS: {
 }
 ```
 
-## 🌐 Somnia Testnet Setup
+## 🌐 Push Testnet Setup
 
 ### Add Somnia Network to MetaMask
 
-- **Network Name**: Somnia Testnet
+- **Network Name**: Push Testnet
 - **RPC URL**: `https://evm.rpc-testnet-donut-node1.push.org`
 - **Chain ID**: `42101
 ` (0x01E8)
@@ -349,7 +349,7 @@ CONTRACTS: {
 
 **📍 Available Faucets:**
 
-1. **Official Somnia Testnet**: https://testnet.somnia.network
+1. **Official Push Testnet**: https://testnet.somnia.network
 2. **Gas.zip Faucet**: https://www.gas.zip/faucet/somnia
 3. **Faucet.trade**: https://faucet.trade/somnia-shannon-stt-faucet
 
@@ -412,7 +412,7 @@ LEVELS: {
 
 - **Express.js Backend**: RESTful API with anti-cheat verification
 - **Dual Smart Contracts**: Full featured + minimal SD rewards
-- **Somnia Testnet**: High-performance blockchain integration
+- **Push Testnet**: High-performance blockchain integration
 - **Database Integration**: Player statistics and leaderboards
 - **Twitter API**: Social verification system
 

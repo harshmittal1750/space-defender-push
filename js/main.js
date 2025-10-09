@@ -1064,13 +1064,13 @@ class GameApp {
           console.log("✅ Network verified on retry, proceeding with game");
         } else {
           console.warn("⚠️ Cannot start game: Wrong network or not connected");
-          alert("Please connect to the Somnia Testnet to play the game!");
+          alert("Please connect to the Push Testnet to play the game!");
           this.showWalletPanel();
           return;
         }
       } catch (error) {
         console.error("Network verification failed:", error);
-        alert("Please connect to the Somnia Testnet to play the game!");
+        alert("Please connect to the Push Testnet to play the game!");
         this.showWalletPanel();
         return;
       }
@@ -2250,7 +2250,7 @@ ${requiredTweet}
       const somniaNetwork = {
         chainId: "0x01E8", // 42101
  in hex
-        chainName: "Somnia Testnet",
+        chainName: "Push Testnet",
         rpcUrls: ["https://evm.rpc-testnet-donut-node1.push.org"],
         nativeCurrency: {
           name: "STT",
