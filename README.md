@@ -2,19 +2,19 @@
 
 An addictive 2D space shooter game built for blockchain gaming. Defend the galaxy against alien invasion with smooth gameplay, Web3 integration, and on-chain scoring!
 
-![Game Banner](https://img.shields.io/badge/Rise-Space%20Defender-blue?style=for-the-badge&logo=ethereum)
+![Game Banner](https://img.shields.io/badge/push-Space%20Defender-blue?style=for-the-badge&logo=ethereum)
 ![Solidity](https://img.shields.io/badge/Solidity-^0.8.19-brightgreen?style=flat-square)
 ![JavaScript](https://img.shields.io/badge/JavaScript-ES6+-yellow?style=flat-square)
 ![Web3](https://img.shields.io/badge/Web3.js-Enabled-orange?style=flat-square)
 
 ## 🎮 Game Overview
 
-Space Defender is a modern take on classic space shooter games like "Chicken Invaders". Battle through 10 increasingly difficult levels, collect power-ups, and compete on the global leaderboard powered by Rise blockchain.
+Space Defender is a modern take on classic space shooter games like "Chicken Invaders". Battle through 10 increasingly difficult levels, collect power-ups, and compete on the global leaderboard powered by push blockchain.
 
 ### ✨ Key Features
 
 - **10 Difficulty Levels**: From Rookie to INSANE with unique challenges
-- **Web3 Integration**: Connect wallet and save scores on Rise testnet
+- **Web3 Integration**: Connect wallet and save scores on push testnet
 - **Smooth Gameplay**: 60 FPS optimized performance with visual effects
 - **Advanced Weapon System**: 6 unique bullet types with special effects
 - **Dynamic Enemy AI**: 9 alien types with unique behaviors and abilities
@@ -63,7 +63,7 @@ Spend your earned SD tokens on game-changing boosts:
 
 **Available Features:**
 
-- Direct links to Official Rise, Gas.zip, and Faucet.trade
+- Direct links to Official push, Gas.zip, and Faucet.trade
 - Network configuration details display
 - Automatic wallet integration
 - Mobile-friendly faucet access -->
@@ -219,7 +219,7 @@ Experience immersive space travel as you progress through different cosmic regio
 
 1. Visit the deployed game at: `[http://push.spacedefender.xyz/]`
 2. Connect your MetaMask wallet
-3. Switch to Rise testnet (will auto-prompt)
+3. Switch to push testnet (will auto-prompt)
 4. Start playing and save high scores on-chain!
 
 ### Option 2: Run Locally
@@ -301,7 +301,7 @@ require("@nomiclabs/hardhat-ethers");
 module.exports = {
   solidity: "0.8.19",
   networks: {
-    somnia: {
+    push: {
       url: "https://faucet.push.org//rpc",
       accounts: ["YOUR_PRIVATE_KEY"],
     },
@@ -315,8 +315,8 @@ module.exports = {
 # Compile contract
 npx hardhat compile
 
-# Deploy to Somnia testnet
-npx hardhat run --network somnia scripts/deploy.js
+# Deploy to push testnet
+npx hardhat run --network push scripts/deploy.js
 ```
 
 4. **Update Contract Address**
@@ -350,8 +350,8 @@ CONTRACTS: {
 **📍 Available Faucets:**
 
 1. **Official Push Testnet**: https://faucet.push.org/
-<!-- 2. **Gas.zip Faucet**: https://www.gas.zip/faucet/somnia
-2. **Faucet.trade**: https://faucet.trade/somnia-shannon-stt-faucet -->
+<!-- 2. **Gas.zip Faucet**: https://www.gas.zip/faucet/push
+2. **Faucet.trade**: https://faucet.trade/push-shannon-stt-faucet -->
 
 **📱 Easy Setup:**
 
@@ -445,7 +445,7 @@ LEVELS: {
 
 ### ✅ Technical Excellence
 
-- **Dual Smart Contracts**: Deployed on Somnia testnet with optimized SD rewards
+- **Dual Smart Contracts**: Deployed on push testnet with optimized SD rewards
 - **Production-Ready Architecture**: Express.js backend with anti-cheat verification
 - **Advanced Game Engine**: Particle systems, collision optimization, and 60 FPS performance
 - **Multiple Web3 Integrations**: Web3.js, Wagmi, and hybrid connection management
@@ -459,7 +459,7 @@ LEVELS: {
 
 ### ✅ On-chain Impact
 
-- **Blockchain Gaming**: Scores, achievements, and SD tokens stored on Somnia
+- **Blockchain Gaming**: Scores, achievements, and SD tokens stored on push
 - **Play-to-Earn Economy**: 0.01 SD per alien kill + social verification rewards
 - **Transparent Leaderboards**: Global rankings with verifiable blockchain data
 - **Token Integration**: SD shop, trading, and liquidity features
@@ -502,7 +502,7 @@ vercel --prod
 **MetaMask Connection Fails**
 
 - Ensure MetaMask is installed and unlocked
-- Check if Somnia testnet is added correctly
+- Check if push testnet is added correctly
 - Verify sufficient SOM balance for transactions
 
 **Game Performance Issues**
@@ -514,7 +514,7 @@ vercel --prod
 **Smart Contract Errors**
 
 - Verify contract address is correct
-- Check network connection to Somnia testnet
+- Check network connection to push testnet
 - Ensure wallet has enough SOM for gas
 
 **Audio Not Playing**
@@ -552,8 +552,8 @@ vercel --prod
 **🚰 Built-in Faucet System:**
 
 - In-game faucet panel accessible from main menu
-- Multiple faucet sources: Official Somnia, Gas.zip, Faucet.trade
-- One-click Somnia network addition to MetaMask
+- Multiple faucet sources: Official push, Gas.zip, Faucet.trade
+- One-click push network addition to MetaMask
 - Step-by-step instructions for new users
 
 **📱 Mobile & UX Improvements:**
@@ -643,7 +643,7 @@ MIT License - see LICENSE file for details -->
 
 ## 🙏 Acknowledgments
 
-- Somnia team for the amazing blockchain platform
+- push team for the amazing blockchain platform
 - Classic space shooter games for inspiration
 - Open-source Web3 community for tools and libraries
 
@@ -659,4 +659,4 @@ MIT License - see LICENSE file for details -->
 
 **[PLAY NOW](http://push.spacedefender.xyz/)** | **[View Contract](CONTRACT_EXPLORER_URL)** | **[Join Leaderboard](LEADERBOARD_URL)**
 
-_Built with ❤️ by https://x.com/chainalphaai for the Somnia Hackathon_
+_Built with ❤️ by https://x.com/chainalphaai for the push Hackathon_
