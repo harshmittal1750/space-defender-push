@@ -24,7 +24,7 @@ const allowedOrigins = [
   "http://localhost:8000",
   "http://localhost:3000",
   "https://www.spacedefender.xyz/",
-  "https://somnia-space-defender.vercel.app/",
+  "https://space-defender-push-backend.vercel.app/",
   "https://www.push.spacedefender.xyz/",
   "https://www.somnia.spacedefender.xyz/",
   "https://push.spacedefender.xyz/",

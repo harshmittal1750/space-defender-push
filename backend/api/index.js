@@ -26,7 +26,7 @@ app.use(
     origin: [
       "http://localhost:8000",
       "http://localhost:3000",
-      "https://somnia-space-defender.vercel.app/",
+      "https://space-defender-push-backend.vercel.app/",
       "https://www.spacedefender.xyz/",
       process.env.CORS_ORIGIN,
     ].filter(Boolean),
