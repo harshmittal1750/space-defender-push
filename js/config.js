@@ -19,8 +19,8 @@ const CONFIG = {
 
   // Smart Contract Addresses (Deployed on Push Testnet)
   CONTRACTS: {
-    GAME_SCORE: "0xa648a2b0f59543eDaBf7584Ab1c384609495eCDd", // 🛡️ MINIMAL SD REWARDS CONTRACT!
-    SSD_TOKEN: "0x01582e0Dd198cEb501010103bD92FE7221C3A33C", // SD Token Contract ✅
+    GAME_SCORE: "0x064c3e0a900743D9Ac87c778d2f6d3d5819D4f23", // 🛡️ MINIMAL SD REWARDS CONTRACT!
+    SSD_TOKEN: "0xf52E363c92945E350bC2515A948EB5A722d52EA6", // SD Token Contract ✅
   },
 
   // Backend API Configuration

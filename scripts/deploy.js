@@ -12,7 +12,7 @@ async function main() {
     console.error("💡 You need to set up your private key first:");
     console.error("   1. Create a .env file in the project root");
     console.error("   2. Add: PRIVATE_KEY=your_actual_private_key_here");
-    console.error("   3. Make sure your account has STT tokens for deployment");
+    console.error("   3. Make sure your account has PC tokens for deployment");
     console.error("   4. Get PC tokens from Rise testnet faucet if needed");
     process.exit(1);
   }

@@ -9,7 +9,7 @@ async function main() {
   );
 
   // SD Token address on Rise testnet
-  const sdTokenAddress = "0x01582e0Dd198cEb501010103bD92FE7221C3A33C";
+  const sdTokenAddress = "0xf52E363c92945E350bC2515A948EB5A722d52EA6";
 
   console.log("📄 Deploying with SD Token address:", sdTokenAddress);
 

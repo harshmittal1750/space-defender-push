@@ -330,14 +330,14 @@ CONTRACTS: {
 
 ## 🌐 Push Testnet Setup
 
-### Add Somnia Network to MetaMask
+### Add Push Network to MetaMask
 
 - **Network Name**: Push Testnet
 - **RPC URL**: `https://evm.rpc-testnet-donut-node1.push.org`
 - **Chain ID**: `42101
 ` (0xa475)
-- **Currency Symbol**: STT
-- **Block Explorer**: `https://shannon-explorer.somnia.network/`
+- **Currency Symbol**: PC
+- **Block Explorer**: `https://donut.push.network`
 
 ### Get Test Tokens (Multiple Faucets Available)
 
@@ -650,8 +650,8 @@ MIT License - see LICENSE file for details -->
 ## 📞 Contact
 
 - **X/Twitter**: [@chainalphaai](https://x.com/chainalphaai)
-- **Documentation**: [docs.somnia.network](https://docs.somnia.network/)
-- **Support**: [Join Somnia Discord](https://discord.gg/somnia)
+- **Documentation**: [https://pushchain.github.io/push-chain-website/pr-preview/pr-1067/](https://pushchain.github.io/push-chain-website/pr-preview/pr-1067/)
+- **Support**: [Join Push Discord](https://discord.gg/push)
 
 ---
 
