@@ -1,662 +1,179 @@
-# 🚀 Space Defender
+# 🚀 Space Defender 🚀
 
-An addictive 2D space shooter game built for blockchain gaming. Defend the galaxy against alien invasion with smooth gameplay, Web3 integration, and on-chain scoring!
+**Relive the golden age of arcade shooters, rebuilt for the blockchain\!** Space Defender is a high-octane, nostalgic 2D space shooter where classic gameplay meets a modern Play-to-Earn economy. Blast through endless alien hordes, defeat epic bosses, and etch your high score onto the blockchain forever.
 
-![Game Banner](https://img.shields.io/badge/push-Space%20Defender-blue?style=for-the-badge&logo=ethereum)
-![Solidity](https://img.shields.io/badge/Solidity-^0.8.19-brightgreen?style=flat-square)
-![JavaScript](https://img.shields.io/badge/JavaScript-ES6+-yellow?style=flat-square)
-![Web3](https://img.shields.io/badge/Web3.js-Enabled-orange?style=flat-square)
+**[🎮 PLAY THE GAME NOW\!](http://push.spacedefender.xyz/)** | **[View Smart Contract](https://donut.push.network/address/0x064c3e0a900743D9Ac87c778d2f6d3d5819D4f23)**
 
-## 🎮 Game Overview
+---
 
-Space Defender is a modern take on classic space shooter games like "Chicken Invaders". Battle through 10 increasingly difficult levels, collect power-ups, and compete on the global leaderboard powered by push blockchain.
+## 💥 Two Modes, Endless Action
 
-### ✨ Key Features
+We offer two distinct gameplay experiences to satisfy both casual players and hardcore veterans.
 
-- **10 Difficulty Levels**: From Rookie to INSANE with unique challenges
-- **Web3 Integration**: Connect wallet and save scores on push testnet
-- **Smooth Gameplay**: 60 FPS optimized performance with visual effects
-- **Advanced Weapon System**: 6 unique bullet types with special effects
-- **Dynamic Enemy AI**: 9 alien types with unique behaviors and abilities
-- **Space Transition Effects**: Cinematic level changes with themed environments
-- **Achievement System**: Unlock achievements and track statistics
-- **Global Leaderboard**: Compete with players worldwide
-- **SD Token Economy**: Play-to-earn with blockchain rewards
-- **Responsive Design**: Works on desktop and mobile devices
-- **Built-in Faucet Access**: Easy token acquisition through in-game panel
+### 🌌 Classic Campaign
 
-### 💰 SD Token Integration
+Battle through 10 progressively challenging levels. Each stage introduces new enemy types, faster waves, and unique cosmic backdrops. Can you conquer the final, insane-difficulty level and defeat the alien commander?
 
-**Play-to-Earn Space Combat!** Earn SD tokens while defending the galaxy and spend them on powerful upgrades.
+### ♾️ Infinite Gauntlet (NEW\!)
 
-#### 🎮 Earning SD Tokens
+The true test of a defender\! Face off against **endless, procedurally generated waves of aliens**. The difficulty ramps up infinitely, spawning multiple enemy types and **epic bosses** at random intervals. Survive as long as you can, rack up an astronomical score, and prove you are the ultimate pilot in the galaxy.
 
-- **Kill Rewards**: Earn 0.01 SD for every alien eliminated
-- **Social Bonus**: Verify your Twitter account for 50 SD tokens
-- **Achievement Rewards**: Unlock bonus SD through gameplay milestones
+## ✨ Core Features
 
-#### 🛍️ Power-Up Shop
+| Gameplay Features 🕹️            | Web3 & P2E Features 💰      | Technical Excellence 🛠️         |
+| :------------------------------ | :-------------------------- | :------------------------------ |
+| **Dual Game Modes**             | **Play-to-Earn Economy**    | **Silky-Smooth 60 FPS**         |
+| **9+ Unique Alien Types**       | **On-Chain Leaderboards**   | **Responsive Mobile & Desktop** |
+| **Epic Boss Battles**           | **$SD Token Rewards**       | **Advanced Particle & VFX**     |
+| **6 Advanced Weapon Systems**   | **In-Game Power-Up Shop**   | **Optimized Collision Engine**  |
+| **Cinematic Level Transitions** | **NFT Achievements (Soon)** | **Vanilla JS - No Bloat**       |
+| **Dynamic Achievement System**  | **Built-in Faucet Access**  | **Secure Backend & Anti-Cheat** |
 
-Spend your earned SD tokens on game-changing boosts:
+---
 
-- 🚀 **2x Score Multiplier** (30 minutes) - 15 SD
-- ⚡ **Rapid Fire Mode** (1 hour) - 10 SD
-- 🛡️ **Energy Shield** (45 minutes) - 12 SD
-- 🔫 **Multi-Shot Cannon** (30 minutes) - 8 SD
-- ❤️ **Extra Life** (permanent until used) - 25 SD
+## 💰 The $SD Token Economy
 
-#### 📱 Social Features
+**Your skill is your asset.** In Space Defender, every alien you destroy and every achievement you unlock has real value.
 
-- **Twitter Verification**: Connect your Twitter for 1 SD reward bonus
-- **Community Engagement**: Follow development and participate in events
-- **Built-in Faucet Access**: Get test tokens easily through in-game panel
-<!--
+### How to Earn $SD Tokens
 
-#### 🚰 Faucet Integration
+- **Kill Rewards**: Earn **0.01 $SD** for every alien ship you vaporize.
+- **Social Bonus**: Verify your Twitter account for a **50 $SD** bonus drop.
+- **Achievement Hunter**: Complete in-game milestones for bonus $SD rewards.
 
-**Easy Token Access:**
+### In-Game Power-Up Shop
 
-- **In-Game Faucet Panel**: Click "🚰 Get Test Tokens" from main menu
-- **Multiple Faucet Sources**: Access to 3 different faucet providers
-- **One-Click Network Setup**: Automatic Push Chain Donut Testnet addition to wallet
-- **Step-by-Step Guide**: Built-in instructions for new users
+Spend your earned $SD to gain a tactical advantage on the battlefield.
 
-**Available Features:**
+| Power-Up                   | Duration               | Cost       |
+| :------------------------- | :--------------------- | :--------- |
+| 🚀 **2x Score Multiplier** | 30 minutes             | **15 $SD** |
+| ⚡ **Rapid Fire Mode**     | 1 hour                 | **10 $SD** |
+| 🛡️ **Energy Shield**       | 45 minutes             | **12 $SD** |
+| 🔫 **Multi-Shot Cannon**   | 30 minutes             | **8 $SD**  |
+| ❤️ **Extra Life**          | Permanent (until used) | **25 $SD** |
 
-- Direct links to Official push, Gas.zip, and Faucet.trade
-- Network configuration details display
-- Automatic wallet integration
-- Mobile-friendly faucet access -->
-
-#### 💎 Trading & Liquidity
-
-- **Trade SD**: Buy/sell tokens on [Euclid Swap](https://testnet.euclidswap.io/pools/sd.eucl-eth)
-- **Liquidity Mining**: Provide liquidity for additional rewards (coming soon)
-- **Token Economics**: Drive ecosystem growth through gameplay engagement
+---
 
 ## 🎯 How to Play
 
-### 🎮 Controls
+The mission is simple, but survival is not guaranteed.
 
-**🖥️ Desktop Controls:**
+### Controls
 
-- **Movement**: WASD or Arrow Keys
-- **Shoot**: SPACE or J key
-- **Pause**: ESC or click Pause button
-- **Auto-fire**: Hold SPACE for continuous shooting
+| Control      | Desktop                             | Mobile / Touch                 |
+| :----------- | :---------------------------------- | :----------------------------- |
+| **Movement** | `WASD` or `Arrow Keys`              | Virtual Joystick (bottom-left) |
+| **Shoot**    | `SPACE` or `J` (Hold for auto-fire) | Fire Button (bottom-right)     |
+| **Pause**    | `ESC` or Pause Button               | Pause Button (top-right)       |
 
-**📱 Mobile/Touch Controls:**
+### Objectives
 
-- **Movement**: Virtual joystick (bottom-left)
-- **Shoot**: Fire button (bottom-right)
-- **Pause**: Mobile pause button (top-right)
-- **Responsive**: Automatic mobile detection and optimization
+1.  **SURVIVE**: You have one life. One hit and it's game over. Avoid all enemy ships and projectiles.
+2.  **DESTROY**: Annihilate aliens to earn points and $SD tokens.
+3.  **POWER-UP**: Collect weapon drops to unleash devastating special attacks.
+4.  **CLIMB**: Get the highest score possible and dominate the on-chain leaderboard.
 
-### 🎯 Game Objectives
+---
 
-1. **Survive**: Avoid alien contact to preserve your health (1 HP system)
-2. **Shoot**: Destroy aliens to earn points and SD tokens
-3. **Collect**: Grab power-ups for special weapons and abilities
-4. **Progress**: Advance through 10 increasingly difficult levels
-5. **Explore**: Experience unique space regions with transition effects
-6. **Compete**: Set high scores on the blockchain leaderboard
-7. **Earn**: Accumulate SD tokens through gameplay achievements
+## 🚀 Quick Start & Setup
 
-### 🎲 Gameplay Mechanics
+Get into the action in under 60 seconds.
 
-**🔄 Level Progression:**
+1.  **Visit the game URL**: `http://push.spacedefender.xyz/`
+2.  **Connect Wallet**: Click "Connect" and approve the connection in MetaMask.
+3.  **Switch Network**: The game will automatically prompt you to switch to the **Push Testnet**.
+4.  **Get Tokens (Optional)**: Use the in-game **"🚰 Get Test Tokens"** button for easy access to the faucet.
+5.  **PLAY\!**
 
-- Complete levels by killing required number of aliens (Level × 10)
-- Each level introduces new alien types and increased difficulty
-- Experience cinematic space transitions between regions
+\<details\>
+\<summary\>\<strong\>Manual Push Testnet Configuration\</strong\>\</summary\>
 
-<!-- **⚡ Combat System:**
+- **Network Name**: Push Testnet
+- **RPC URL**: `https://evm.rpc-testnet-donut-node1.push.org`
+- **Chain ID**: `42101`
+- **Currency Symbol**: PC
+- **Block Explorer**: `https://donut.push.network`
 
-- Collision-based combat with enhanced hit detection
-- Weapon heat system prevents spam-clicking
-- Power-ups provide temporary but powerful advantages
+\</details\>
 
-**🛡️ Survival Strategy:**
+---
 
-- Single health point - avoid all enemy contact
-- Use power-ups strategically for difficult situations
-- Shield power-ups provide temporary invincibility -->
+## 📈 Vision & Future Roadmap
 
-**💰 Token Economy:**
+This is just the beginning. Our mission is to build a thriving, player-driven ecosystem.
 
-- Earn 0.01 SD per alien killed
-- Bonus SD through Twitter verification (1 SD)
-- Spend SD tokens in the in-game shop for upgrades
-<!--
+- **Phase 1: Competitive Foundations**
 
-### Power-ups & Weapons
+  - **Tournament System**: Launch weekly and monthly tournaments with massive $SD prize pools.
+  - **Seasonal Leaderboards**: Introduce seasons with exclusive rewards for top players.
 
-**🔧 Basic Power-ups:**
+- **Phase 2: Asset Ownership**
 
-- ⚡ **Rapid Fire**: Increased firing rate (5 seconds)
-- 🛡️ **Energy Shield**: Temporary invincibility (8 seconds)
-- 💥 **Multi-Shot**: Fire 3 bullets in spread pattern (6 seconds)
-- ❤️ **Health Boost**: Restore health instantly
+  - **NFT Achievements**: Mint your greatest achievements as ownable NFTs.
+  - **NFT Spaceship Hangar**: Collect, trade, and battle with unique NFT starships that have special stats and abilities.
 
-**🔫 Advanced Weapon Systems:**
+- **Phase 3: Community & Social**
 
-- ⚡ **Lightning Bullets**: Chain between enemies, piercing damage (8 seconds)
-- 🔥 **Fire Bullets**: Burn enemies over time with splash damage (8 seconds)
-- 🌊 **Wave Bullets**: Oscillating projectiles with high piercing damage (8 seconds)
-- ⚛️ **Plasma Cannon**: Energy burst with massive area damage (10 seconds)
-- ❄️ **Ice Blaster**: Freeze and slow enemies with crystal shards (8 seconds)
+  - **Guild System**: Form alliances, compete in guild-vs-guild wars, and share resources.
+  - **P2P Asset Marketplace**: A dedicated place to trade your NFT ships and achievements.
 
-**✨ Weapon Effects:**
+- **Phase 4: DeFi Integration**
 
-- **Lightning**: Chains up to 3 nearby enemies per shot
-- **Fire**: Burns enemies for 3 seconds, splash damage in 40px radius
-- **Wave**: Oscillating movement pattern, pierces through multiple enemies
-- **Plasma**: Explosive energy bursts with 60px splash radius
-- **Ice**: Slows enemies by 50% for 2 seconds, 35px splash radius
+  - **Liquidity Mining**: Provide liquidity for the $SD token on Euclid Swap to earn rewards.
+  - **Staking Rewards**: Stake your $SD to earn a share of platform revenue.
 
-### Enemy Types & Scoring
+---
 
-**🛸 Basic Alien Types:**
+## 🛠️ Technical Deep Dive
 
-- **Basic Alien**: 10 points - Standard enemy with basic movement
-- **Fast Alien**: 20 points - Quick zigzag movement, dodging abilities
-- **Tank Alien**: 30 points - Heavy armor, high health, slow movement
-- **Boss Alien**: 100 points - Circular patterns, regeneration abilities
+\<details\>
+\<summary\>\<strong\>Click to view Technical Architecture & Project Structure\</strong\>\</summary\>
 
-**👾 Advanced Alien Varieties:**
+### Architecture
 
-- **Swarm Aliens**: 15 points - Spawn in groups of 3, group behavior
-- **Stealth Aliens**: 40 points - Phase in/out of visibility, teleportation
-- **Berserker Aliens**: 50 points - Charge attacks when damaged, rage mode
-- **Shielded Aliens**: 35 points - Energy shields that regenerate over time
-- **Splitter Aliens**: 25 points - Split into smaller aliens when destroyed
-- **Bomber Aliens**: 30 points - Explode on death, area damage
-- **Healer Aliens**: 60 points - Heal nearby aliens, support abilities
-- **Mega Boss**: 500 points - Multi-phase boss with minion spawning
-
-**🎯 Special Abilities:**
-
-- **Dodge**: Evade incoming bullets
-- **Armor**: Reduced damage from attacks
-- **Regenerate**: Slowly heal over time
-- **Stealth**: Become invisible temporarily
-- **Phase**: Teleport to new positions
-- **Rage**: Increased speed/damage when low health
-- **Energy Shield**: Absorbs damage before affecting health
-- **Split on Death**: Creates multiple smaller enemies
-- **Explosive Death**: Area damage when destroyed
-- **Heal Others**: Restore health to nearby allies
-
-### 🌌 Space Transition Effects
-
-**Cinematic Level Changes:**
-Experience immersive space travel as you progress through different cosmic regions:
-
-- **Warp Transitions**: High-speed particle streams with accelerating effects
-- **Fold Transitions**: Space-time ripples with pulsing energy waves
-- **Rift Transitions**: Dimensional tears with swirling cosmic vortexes
-- **Quantum Transitions**: Particle dissolution and reformation effects
-- **Fade Transitions**: Smooth atmospheric changes between regions
-
-**🌟 Themed Space Environments:**
-
-- **Nebula Regions**: Colorful gas clouds with floating debris
-- **Asteroid Fields**: Rocky environments with scattered minerals
-- **Deep Space**: Dark cosmic void with distant stars
-- **Void Sectors**: Mysterious dark matter regions
-- **Galaxy Centers**: Bright stellar formations with cosmic energy
-
-**⚡ Enhanced Gameplay During Transitions:**
-
-- Slowed gameplay for better visual appreciation (5-second duration)
-- Floating level notifications with space region names
-- Ambient particle effects matching each environment theme
-- Smooth audio transitions with dynamic background music -->
-
-## 🚀 Quick Start
-
-### Option 1: Play Online (Recommended)
-
-1. Visit the deployed game at: `[http://push.spacedefender.xyz/]`
-2. Connect your MetaMask wallet
-3. Switch to push testnet (will auto-prompt)
-4. Start playing and save high scores on-chain!
-
-### Option 2: Run Locally
-
-```bash
-# Clone the repository
-git clone https://github.com/[USERNAME]/space-defender-game.git
-cd space-defender-game
-
-# Serve the files (any static server works)
-# Option A: Python
-python -m http.server 8000
-
-# Option B: Node.js
-npx serve .
-
-# Option C: VS Code Live Server extension
-# Right-click index.html -> "Open with Live Server"
-
-# Open browser and navigate to:
-http://localhost:8000
-```
-
-## 🔧 Development Setup
-
-### Prerequisites
-
-- Modern web browser with MetaMask
-- Push testnet PC tokens (for contract deployment)
-- Text editor (VS Code recommended)
-- Basic knowledge of JavaScript and Solidity
+- **Frontend**: Built with **HTML5 Canvas** and pure **Vanilla JavaScript (ES6+)** for maximum performance and zero dependencies. The UI is crafted with CSS3 for a modern, responsive feel.
+- **Web3 Integration**: A robust hybrid system using **Web3.js** and **Wagmi** ensures reliable wallet connections and smart contract interactions.
+- **Game Engine**: A custom-built engine features an Entity Component System, optimized collision detection, advanced particle systems (for weapons, explosions, and transitions), and a dynamic audio manager.
+- **Backend**: An **Express.js** server provides a RESTful API for features like anti-cheat verification, player statistics, and the Twitter verification system.
+- **Blockchain**: Dual smart contracts are deployed on the **Push Testnet**—one for the full game logic and a minimal, gas-optimized contract for handling $SD rewards.
 
 ### Project Structure
 
 ```
 space-defender-game/
-├── index.html              # Main game page with faucet panel
+├── index.html              # Main game page
 ├── styles/
-│   └── main.css            # Enhanced styling with transition effects
+│   └── main.css            # All game styles
 ├── js/
-│   ├── config.js           # Game configuration (weapons, aliens, effects)
-│   ├── web3Manager.js      # Web3 wallet integration
-│   ├── hybridWeb3Manager.js # Enhanced Web3 management
-│   ├── wagmiManager.js     # Alternative Web3 connection system
-│   ├── entities.js         # Enhanced game objects with new weapons
-│   ├── gameEngine.js       # Core game logic with space transitions
-│   ├── levels.js           # Level management system
-│   ├── main.js             # Application controller with faucet integration
-│   └── services/
-│       └── apiService.js   # Backend API communication
+│   ├── config.js           # Game configuration (weapons, aliens, levels)
+│   ├── web3Manager.js      # Web3 wallet & contract interaction
+│   ├── entities.js         # Player, Alien, Bullet, and PowerUp classes
+│   ├── gameEngine.js       # Core game loop, rendering, and logic
+│   ├── main.js             # Main application controller
+│   └── ...                 # Other managers and helpers
 ├── contracts/
-│   ├── SpaceDefender.sol        # Full smart contract
-│   └── SpaceDefenderMinimal.sol # Minimal SD rewards contract
+│   └── SpaceDefender.sol   # Solidity smart contract for leaderboard and rewards
 ├── backend/                # Express.js backend server
-│   ├── api/               # API endpoints
-│   ├── models/            # Database models
-│   ├── routes/            # Route handlers
-│   └── services/          # Business logic services
-├── assets/
-│   └── audio/             # Dynamic background music system
-└── README.md
+└── assets/                 # Images, audio, and other game assets
 ```
 
-### Smart Contract Deployment
-
-1. **Install Dependencies**
-
-```bash
-npm init -y
-npm install --save-dev hardhat @nomiclabs/hardhat-ethers ethers
-```
-
-2. **Create Hardhat Config**
-
-```javascript
-// hardhat.config.js
-require("@nomiclabs/hardhat-ethers");
-
-module.exports = {
-  solidity: "0.8.19",
-  networks: {
-    push: {
-      url: "https://faucet.push.org//rpc",
-      accounts: ["YOUR_PRIVATE_KEY"],
-    },
-  },
-};
-```
-
-3. **Deploy Contract**
-
-```bash
-# Compile contract
-npx hardhat compile
-
-# Deploy to push testnet
-npx hardhat run --network push scripts/deploy.js
-```
-
-4. **Update Contract Address**
-
-```javascript
-// In js/config.js, update:
-CONTRACTS: {
-  GAME_SCORE: "0x064c3e0a900743D9Ac87c778d2f6d3d5819D4f23";
-}
-```
-
-## 🌐 Push Testnet Setup
-
-### Add Push Network to MetaMask
-
-- **Network Name**: Push Testnet
-- **RPC URL**: `https://evm.rpc-testnet-donut-node1.push.org`
-- **Chain ID**: `42101
-` (0xa475)
-- **Currency Symbol**: PC
-- **Block Explorer**: `https://donut.push.network`
-
-### Get Test Tokens (Multiple Faucets Available)
-
-**🚰 In-Game Faucet Access:**
-
-- Click **"🚰 Get Test Tokens"** button in the main game menu
-- One-click network addition to MetaMask
-- Direct links to all available faucets
-
-**📍 Available Faucets:**
-
-1. **Official Push Testnet**: https://faucet.push.org/
-<!-- 2. **Gas.zip Faucet**: https://www.gas.zip/faucet/push
-2. **Faucet.trade**: https://faucet.trade/push-shannon-stt-faucet -->
-
-**📱 Easy Setup:**
-
-- The game automatically prompts to add Push network
-- Built-in faucet panel with step-by-step instructions
-- No manual network configuration needed
-
-## 🎨 Customization
-
-### Adding Sound Effects
-
-1. Add audio files to `assets/audio/`
-2. Update HTML audio elements in `index.html`
-3. Modify `js/gameEngine.js` audio references
-
-### Creating Custom Levels
-
-```javascript
-// In js/config.js, modify LEVELS object:
-LEVELS: {
-    11: {
-        name: 'Custom Level',
-        speedMultiplier: 3.0,
-        healthMultiplier: 2.0,
-        spawnRateMultiplier: 0.1,
-        alienTypes: 4
-    }
-}
-```
-
-### Styling Changes
-
-- Modify `styles/main.css` for visual customization
-- Update color schemes, fonts, and animations
-- Add particle effects and visual polish
-
-## 📊 Technical Architecture
-
-### Frontend
-
-- **HTML5 Canvas**: Advanced 2D rendering with particle effects
-- **Vanilla JavaScript ES6+**: No framework dependencies, optimized performance
-- **Multiple Web3 Integrations**: Web3.js, Wagmi, and hybrid management
-- **CSS3**: Modern UI with space theme and responsive design
-- **Dynamic Audio System**: Background music with intensity-based switching
-- **Mobile Optimization**: Touch controls and responsive scaling
-
-### Enhanced Game Engine
-
-- **Advanced Particle Systems**: Weapon effects, explosions, space transitions
-- **Entity Component System**: Modular game object architecture
-- **Collision Detection**: Enhanced algorithms with padding for better UX
-- **Visual Effects Pipeline**: Screen shake, transitions, floating text
-- **Audio Management**: Dynamic music system with track switching
-- **Performance Monitoring**: FPS tracking and optimization modes
-
-### Backend/Blockchain
-
-- **Express.js Backend**: RESTful API with anti-cheat verification
-- **Dual Smart Contracts**: Full featured + minimal SD rewards
-- **Push Testnet**: High-performance blockchain integration
-- **Database Integration**: Player statistics and leaderboards
-- **Twitter API**: Social verification system
-
-<!-- ### New Technical Features
-
-- **Space Transition System**: Cinematic level changes with 5 effect types
-- **Advanced Weapon System**: 6 bullet types with unique behaviors
-- **Enhanced Enemy AI**: 9 alien types with special abilities
-- **Faucet Integration**: In-game token acquisition interface
-- **Mobile Touch Controls**: Virtual joystick and responsive UI
-- **Dynamic Theming**: Environment-based visual changes -->
-
-### Performance Optimizations
-
-- **Entity Pooling**: Efficient memory management for bullets/particles
-- **Collision Optimization**: Spatial partitioning and early exits
-- **Frame Rate Management**: Delta time calculations and performance scaling
-- **Canvas Optimization**: Responsive scaling and efficient rendering
-- **Asset Management**: Lazy loading and caching strategies
-- **Mobile Performance**: Touch event optimization and battery efficiency
-
-## 🏆 Competition Criteria
-
-### ✅ Creativity & Originality
-
-- **Enhanced Space Shooter**: Modern take with 6 unique weapon types and advanced enemy AI
-- **Cinematic Transitions**: Immersive space travel between themed environments
-- **10-Level Progression**: Each level introduces new challenges and visual themes
-- **Innovative Web3 Integration**: Seamless blockchain features with built-in faucet access
-
-### ✅ Technical Excellence
-
-- **Dual Smart Contracts**: Deployed on push testnet with optimized SD rewards
-- **Production-Ready Architecture**: Express.js backend with anti-cheat verification
-- **Advanced Game Engine**: Particle systems, collision optimization, and 60 FPS performance
-- **Multiple Web3 Integrations**: Web3.js, Wagmi, and hybrid connection management
-
-### ✅ User Experience
-
-- **Intuitive Controls**: Desktop (WASD/Arrow keys) and mobile (virtual joystick) support
-- **Responsive Design**: Optimized for all devices with automatic mobile detection
-- **Professional UI**: Space-themed aesthetics with smooth animations and transitions
-- **Accessibility Features**: Built-in faucet panel and step-by-step wallet setup
-
-### ✅ On-chain Impact
-
-- **Blockchain Gaming**: Scores, achievements, and SD tokens stored on push
-- **Play-to-Earn Economy**: 0.01 SD per alien kill + social verification rewards
-- **Transparent Leaderboards**: Global rankings with verifiable blockchain data
-- **Token Integration**: SD shop, trading, and liquidity features
-
-<!-- ### ✅ Community Fit
-
-- **Easy Onboarding**: Built-in faucet access removes barriers for new users
-- **Competitive Elements**: Global leaderboards and achievement system
-- **Social Features**: Twitter verification and community engagement
-- **Scalable Architecture**: Backend supports tournaments and future multiplayer features -->
-
-## 🚀 Deployment
-
-### Hosting Options
-
-1. **GitHub Pages** (Free)
-2. **Vercel** (Recommended for production)
-3. **Netlify** (Good for static sites)
-4. **IPFS** (Fully decentralized)
-
-### Deployment Steps
-
-```bash
-# Build for production (if using build tools)
-npm run build
-
-# Deploy to chosen platform
-# Example for Vercel:
-npm install -g vercel
-vercel --prod
-
-# Update contract addresses in config
-# Test thoroughly on testnet
-```
-
-## 🐛 Troubleshooting
-
-### Common Issues
-
-**MetaMask Connection Fails**
-
-- Ensure MetaMask is installed and unlocked
-- Check if push testnet is added correctly
-- Verify sufficient SOM balance for transactions
-
-**Game Performance Issues**
-
-- Lower the max particles/bullets in CONFIG
-- Disable debug mode if enabled
-- Use a modern browser with hardware acceleration
-
-**Smart Contract Errors**
-
-- Verify contract address is correct
-- Check network connection to push testnet
-- Ensure wallet has enough SOM for gas
-
-**Audio Not Playing**
-
-- Check browser auto-play policies
-- Verify audio files are in correct format
-- Enable audio in game settings
-
-## 🆕 Recent Updates & Enhancements
-
-### ✨ Latest Features (v2.0)
-
-<!--
-**🔫 Advanced Weapon System:**
-
-- 6 unique bullet types: Standard, Lightning, Fire, Wave, Plasma, Ice
-- Special effects: Chaining, burning, freezing, piercing, splash damage
-- Visual enhancements: Particle trails, energy effects, crystal formations
-- Weapon power-ups: Temporary special ammunition types -->
-
-**👾 Enhanced Enemy AI:**
-
-- 9 total alien types with unique behaviors and abilities
-- Special abilities: Dodge, armor, regeneration, stealth, rage, healing
-- Advanced patterns: Swarm behavior, teleportation, explosive deaths
-- Mega boss encounters with multi-phase attacks
-
-**🌌 Space Transition Effects:**
-
-- Cinematic level changes with 5 different transition types
-- Themed space environments: Nebula, asteroid, deep space, void, galaxy
-- Slowed gameplay during transitions for better visual appreciation
-- Floating level notifications and ambient particle effects
-
-**🚰 Built-in Faucet System:**
-
-- In-game faucet panel accessible from main menu
-- Multiple faucet sources: Official push, Gas.zip, Faucet.trade
-- One-click push network addition to MetaMask
-- Step-by-step instructions for new users
-
-**📱 Mobile & UX Improvements:**
-
-- Enhanced touch controls with virtual joystick
-- Responsive design optimization for all screen sizes
-- Improved collision detection with enhanced hit boxes
-- Dynamic audio system with background music transitions
-
-<!-- **🔧 Technical Improvements:**
-
-- Performance optimizations for smooth 60 FPS gameplay
-- Enhanced particle systems for visual effects
-- Improved Web3 integration with multiple connection methods
-- Backend API with anti-cheat verification
-- Mobile-first responsive design -->
-
-<!-- ### 🛠️ Bug Fixes & Stability
-
-- **Fixed**: Game restart functionality now works seamlessly
-- **Fixed**: Background music plays correctly after restart
-- **Improved**: Collision detection accuracy with padding system
-- **Enhanced**: Mobile touch response and control precision
-- **Optimized**: Performance on lower-end devices -->
-
-## 📈 Future Enhancements
-
-### 🚀 Upcoming Features Roadmap
-
-#### 🏆 Phase 1 (2 weeks)
-
-- **Tournament System**: Weekly tournaments with massive SD prize pools
-- **Enhanced Leaderboards**: Season-based rankings and rewards
-
-#### 🎨 Phase 2 (3 weeks)
-
-- **NFT Achievements**: Exclusive NFTs for milestone achievements
-- **Collectible Spaceships**: Unique NFT spaceships with special abilities
-
-#### 👥 Phase 3 (1 month)
-
-- **Guild System**: Team up with friends for guild battles
-- **Collaborative Challenges**: Group missions and shared rewards
-
-#### 🏪 Phase 4 (1.5 months)
-
-- **Advanced Marketplace**: Trade rare items and achievements
-- **P2P Trading**: Direct player-to-player asset exchanges
-
-#### 🌊 Phase 5 (2 months)
-
-- **Liquidity Mining**: Earn bonus SD for providing liquidity on Euclid Swap
-- **Yield Farming**: Stake SD tokens for additional rewards
-
-#### 📱 Phase 6 (3 months)
-
-- **Mobile App**: Native iOS/Android versions with full Web3 support
-- **Cross-Platform**: Seamless progress sync across devices
-
-### 💡 Long-term Vision
-
-- **Multiplayer Mode**: Real-time space battles
-- **VR Support**: Immersive space combat experience
-- **DAO Governance**: Community-driven game development
-- **Metaverse Integration**: Virtual space stations and events
-
-## 🤝 Contributing
-
-We welcome contributions! Please:
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Test thoroughly
-5. Submit a pull request
-
-### Development Guidelines
-
-- Follow JavaScript ES6+ standards
-- Add comments for complex logic
-- Test on multiple browsers
-- Optimize for performance
-
-<!-- ## 📄 License
-
-MIT License - see LICENSE file for details -->
-
-## 🙏 Acknowledgments
-
-- push team for the amazing blockchain platform
-- Classic space shooter games for inspiration
-- Open-source Web3 community for tools and libraries
-
-## 📞 Contact
-
-- **X/Twitter**: [@chainalphaai](https://x.com/chainalphaai)
-- **Documentation**: [https://pushchain.github.io/push-chain-website/pr-preview/pr-1067/](https://pushchain.github.io/push-chain-website/pr-preview/pr-1067/)
-- **Support**: [Join Push Discord](https://discord.gg/push)
+\</details\>
 
 ---
 
-### 🎮 Ready to Defend the Galaxy?
+## 🤝 Contributing & Contact
 
-**[PLAY NOW](http://push.spacedefender.xyz/)** | **[View Contract](CONTRACT_EXPLORER_URL)** | **[Join Leaderboard](LEADERBOARD_URL)**
+We welcome community contributions to make Space Defender even better\!
 
-_Built with ❤️ by https://x.com/chainalphaai for the push Hackathon_
+1.  Fork the repository.
+2.  Create a new feature branch (`git checkout -b feature/AmazingNewFeature`).
+3.  Commit your changes and test thoroughly.
+4.  Submit a pull request for review.
+
+<!-- end list -->
+
+- **X/Twitter**: [@chainalphaai](https://x.com/chainalphaai)
+- **Support**: [Join the Push Discord](https://discord.gg/push)
+
+_Built with ❤️ by [@chainalphaai](https://x.com/chainalphaai) for the Push Hackathon._
